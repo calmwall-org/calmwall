@@ -1,0 +1,7 @@
+%YAML 1.1
+---
+# CalmWall: the command socket lets the watchdog tell a hung Suricata (which stops the traffic it
+# inspects) from a working one
+unix-command:
+  enabled: yes
+  filename: /var/run/suricata-command.socket

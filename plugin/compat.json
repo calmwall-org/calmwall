@@ -1,0 +1,7 @@
+{
+  "tested": ["26.7"],
+  "issues": {},
+  "verified": {
+    "26.7.9_3": "updated through CalmWall from 26.7.9_1, undone through the boot environment, updated again; all test suites passed"
+  }
+}

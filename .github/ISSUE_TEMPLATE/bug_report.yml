@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in CalmWall does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Please leave out passwords, keys and your public IP address.
+        A security problem? Write to security@calmwall.org instead.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: 'The line that starts with "Installed" on the CalmWall Updates page.'
+      placeholder: CalmWall 0.5.0 · OPNsense 26.7.9
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Step by step, as far as you remember.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: health
+    attributes:
+      label: Health page
+      description: A screenshot of the CalmWall Health page helps most. Drag it here.

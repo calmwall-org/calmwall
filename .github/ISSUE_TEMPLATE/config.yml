@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: mailto:security@calmwall.org
+    about: Please report security problems by e-mail, never as a public issue.
+  - name: User guide
+    url: https://github.com/calmwall-org/calmwall/blob/main/docs/user/index.md
+    about: What every CalmWall page shows and what its buttons do.
+  - name: Download and install
+    url: https://calmwall.org/download
+    about: The image, the package and how to check a download.

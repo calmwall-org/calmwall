@@ -1,0 +1,26 @@
+#!/bin/sh
+
+# CalmWall: a change still waiting for its confirm at a restart was not confirmed: roll it back
+# (never compares with the clock, which may be wrong at boot)
+if [ -f /conf/calmwall/pending.json ]; then
+	/usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php boot
+fi
+
+# CalmWall setup wizard: the LAN's normal DHCP lease comes back after a restart
+# (waits for the engine lock, so after the rollback above)
+/usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php lease_boot
+
+# CalmWall Active Protection: a change the restart cut off is finished, and Off / Stop / Pause
+# that waited run (both wait for the engine lock, so after the rollback above)
+/usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php ids_job_boot
+
+# CalmWall updates: notice an OPNsense update (direct, or one that needed a restart)
+# and finish an update job a restart interrupted
+/usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/updates.php boot
+
+# CalmWall threat protection: the same check as the minute watchdog, once the
+# boot backstop above had its time and Suricata loaded its rules
+/usr/sbin/daemon -f /bin/sh -c 'sleep 240; /usr/local/opnsense/scripts/calmwall/apply.php ids_boot'
+
+# where to open CalmWall; after OPNsense's banner and live-mode welcome, so it stays on screen
+/usr/sbin/daemon -f /bin/sh -c 'for i in $(seq 1 90); do pgrep -q getty && break; sleep 1; done; sleep 2; /usr/local/opnsense/scripts/calmwall/console.php > /dev/console'

@@ -1,0 +1,5 @@
+<menu>
+    <CalmWall VisibleName="CalmWall" cssClass="fa fa-shield fa-fw" order="5">
+        <App VisibleName="Open CalmWall" order="10" url="/ui/calmwall"/>
+    </CalmWall>
+</menu>

@@ -1,0 +1,7 @@
+CalmWall is a calm, simple layer on top of OPNsense. Describe what a
+network should do ("a network for smart-home devices, isolated from
+everything else") and CalmWall configures OPNsense correctly: VLAN,
+interface, DHCP, firewall rules, DNS and intrusion prevention.
+
+Everything CalmWall creates stays visible and editable in the normal
+OPNsense GUI and is marked with the [CalmWall] prefix.

@@ -1,0 +1,8 @@
+{
+    "about": "Signatures CalmWall turns off at every Active Protection level: known noisy signatures, list maintained in the repository. Each entry: sid, reason, source. Grows from false positives found in testing and reported by users.",
+    "signatures": [
+        {"sid": 2019102, "reason": "SSDP discovery from home devices (TVs, speakers): normal at home", "source": "home network false positive"},
+        {"sid": 2027757, "reason": "DNS query to a .to domain: common legitimate sites", "source": "home network false positive"},
+        {"sid": 2027758, "reason": "DNS query to a .cc domain: common legitimate sites", "source": "home network false positive"}
+    ]
+}

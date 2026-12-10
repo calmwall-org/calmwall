@@ -1,0 +1,4 @@
+# CalmWall: before the package goes (never on an upgrade of it: pkg sets PKG_UPGRADE=true then)
+if [ "${PKG_UPGRADE}" != "true" ] && [ -x /usr/local/opnsense/scripts/calmwall/leave.php ]; then
+    /usr/local/opnsense/scripts/calmwall/leave.php || true
+fi

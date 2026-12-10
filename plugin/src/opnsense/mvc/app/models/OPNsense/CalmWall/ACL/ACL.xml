@@ -1,0 +1,10 @@
+<acl>
+    <page-calmwall>
+        <name>CalmWall: full</name>
+        <description>Full control of the router, the same as root: CalmWall can change every firewall rule, network and login, and restore the whole configuration. Give it only to people who may administer the router.</description>
+        <patterns>
+            <pattern>ui/calmwall/*</pattern>
+            <pattern>api/calmwall/*</pattern>
+        </patterns>
+    </page-calmwall>
+</acl>

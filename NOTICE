@@ -1,0 +1,38 @@
+CalmWall
+Copyright 2026 calmwall-org (https://calmwall.org)
+
+CalmWall is licensed under the PolyForm Noncommercial License 1.0.0. See LICENSE.
+
+
+OPNsense
+
+CalmWall is an add-on for OPNsense and configures it through OPNsense's own
+framework. OPNsense is not modified, and none of its code is in this repository.
+
+OPNsense is Copyright (c) Deciso B.V. and others, under the BSD 2-Clause licence:
+https://github.com/opnsense/core/blob/master/LICENSE
+
+OPNsense(R) is a trademark of Deciso B.V. CalmWall is an independent project and
+is not made or endorsed by Deciso.
+
+
+Lists and rules
+
+CalmWall ships no list and no rule. It only chooses them. OPNsense on your
+router downloads each one from its source. Each keeps its own licence and terms.
+
+DNS filter lists:
+- HaGeZi DNS Blocklists (GPL-3.0): https://github.com/hagezi/dns-blocklists
+- oisd NSFW (GPL-3.0): https://oisd.nl
+
+Threat lists:
+- Spamhaus DROP, The Spamhaus Project: https://www.spamhaus.org/drop/
+- abuse.ch Feodo Tracker: https://feodotracker.abuse.ch/
+- HaGeZi Threat Intelligence and HaGeZi DoH servers (GPL-3.0):
+  https://github.com/hagezi/dns-blocklists
+- ET Open compromised hosts, Emerging Threats (Proofpoint):
+  https://rules.emergingthreats.net/
+
+Active Protection rules:
+- Suricata, as part of OPNsense, with the ET Open rules of Emerging Threats
+  (Proofpoint) and the abuse.ch Feodo Tracker rules.
