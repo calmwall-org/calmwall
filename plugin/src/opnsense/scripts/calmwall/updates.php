@@ -2,7 +2,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 

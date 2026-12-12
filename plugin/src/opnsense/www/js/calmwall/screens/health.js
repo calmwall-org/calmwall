@@ -74,9 +74,9 @@ async function repair(button) {
         return;
     }
     const body = h('div', null,
-        h('p', null, t('CalmWall puts back its own rules. Rules you created yourself are not touched.')),
+        h('p', null, t('CalmWall puts back its own rules and settings. What you created yourself is not touched.')),
         h('ol', { class: 'cw-plan-steps' }, preview.steps.map((s) => h('li', null, s))));
-    if (!(await confirmDialog(t('Repair CalmWall rules?'), body, t('Repair')))) {
+    if (!(await confirmDialog(t('Repair what CalmWall set?'), body, t('Repair')))) {
         return;
     }
     button.disabled = true;
@@ -84,7 +84,7 @@ async function repair(button) {
     try {
         const r = await api('networks/repair', {});
         if (r.status === 'ok' || r.status === 'partial') {
-            flashApplied(r, t('The CalmWall rules were repaired.'));
+            flashApplied(r, t('Repaired: CalmWall\'s own rules and settings are back.'));
         } else {
             flash('error', r.message || t('The repair did not finish.'));
         }
@@ -97,7 +97,7 @@ async function repair(button) {
 async function ipv6Off(button, label) {
     const body = h('div', null,
         h('p', null, t('Devices in this network then use IPv4 only, and the DNS filter covers them. Connections over IPv6 end.')),
-        h('p', null, t('You confirm the change within 2 minutes, and Undo brings IPv6 back.')));
+        h('p', null, t('Undo brings IPv6 back.')));
     if (!(await confirmDialog(label, body, t('Turn IPv6 off')))) {
         return;
     }
@@ -144,7 +144,7 @@ function actionFor(check) {
             return b;
         }
         case 'resume': {
-            const b = changeButton(a.label, { onclick: () => { b.disabled = true; setPaused(a.network, '', false); } });
+            const b = changeButton(a.label, { onclick: () => { b.disabled = true; setPaused(a.network, a.name || '', false); } });
             return b;
         }
         case 'ids_off': {

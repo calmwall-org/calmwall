@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Api;
@@ -125,7 +126,7 @@ class IdsController extends ApiControllerBase
         $r = json_decode(trim((string)(new Backend())->configdRun('calmwall ids_off', false, 600)), true);
         return match ($r['status'] ?? '') {
             'ok' => ['status' => 'ok', 'message' => Text::t('Active Protection is off. Your networks keep working.')],
-            'queued' => ['status' => 'queued', 'message' => Text::t('This will be done in a moment.')],
+            'queued' => ['status' => 'queued', 'message' => Text::t('This is done when the change being applied now has finished. That can take up to 10 minutes.')],
             default => ['status' => 'failed', 'message' => (string)($r['message'] ?? '') ?: Text::t('The change could not be applied: %s', json_encode($r['errors'] ?? ''))],
         };
     }
@@ -246,7 +247,7 @@ class IdsController extends ApiControllerBase
             $steps[] = Text::n('Stop using %d rule set', 'Stop using %d rule sets', $filesOff);
         }
         if (array_filter($actions, fn($a) => $a['op'] === 'ids.apply' && !empty($a['enabled']))) {
-            $steps[] = Text::t('Check the new settings with Suricata before using them, then restart threat protection (about a minute)');
+            $steps[] = Text::t('Check the new settings with Suricata before using them, then restart Active Protection (usually up to 3 minutes)');
         }
         return array_values(array_unique($steps));
     }

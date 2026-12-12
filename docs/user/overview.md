@@ -25,6 +25,8 @@ A short summary of [Health](health.md): "All good", or how many things need a lo
 | **DNS** | How names are looked up and whether the DNS filter is on. |
 | **Router** | CPU, temperature (if there is a sensor), memory, disk, devices online. |
 
+**Not measured** means OPNsense is not measuring the internet connection right now, so the card has no delay or loss to show; if OPNsense has an internet gateway, **Measure connection quality** on the Internet card turns it on.
+
 **Internet right now**: download and upload speed over the last minute.
 
 **Internet traffic**: the last 24 hours or this month, with a chart.

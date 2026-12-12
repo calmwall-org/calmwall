@@ -39,9 +39,9 @@
     --cw-plan-border: #D6CDBC;
     --cw-switch-off: #C2B7A3;
     --cw-knob: #FFFFFF;
-    --cw-overlay: rgba(15, 23, 34, 0.45);
+    --cw-overlay: rgba(44, 62, 80, 0.45);
     --cw-focus: 0 0 0 3px rgba(46, 90, 130, 0.35);
-    --cw-badge-blue-bg: #E0EDFB; --cw-badge-blue-fg: #1E4E80;
+    --cw-badge-blue-bg: #E3EAF1; --cw-badge-blue-fg: #2E5A82;
     --cw-badge-purple-bg: #EDE9FE; --cw-badge-purple-fg: #5B21B6;
     --cw-badge-amber-bg: #FEF3C7; --cw-badge-amber-fg: #92400E;
     --cw-badge-pink-bg: #FCE7F3; --cw-badge-pink-fg: #9D174D;
@@ -95,7 +95,7 @@
     --cw-knob: #ECE6DA;
     --cw-overlay: rgba(0, 0, 0, 0.6);
     --cw-focus: 0 0 0 3px rgba(143, 180, 217, 0.45);
-    --cw-badge-blue-bg: #1D3350; --cw-badge-blue-fg: #BBD6F5;
+    --cw-badge-blue-bg: #22344A; --cw-badge-blue-fg: #8FB4D9;
     --cw-badge-purple-bg: #2E2350; --cw-badge-purple-fg: #D4C6FE;
     --cw-badge-amber-bg: #3A2C10; --cw-badge-amber-fg: #FCD34D;
     --cw-badge-pink-bg: #3D1830; --cw-badge-pink-fg: #F9A8D4;
@@ -144,7 +144,7 @@
         --cw-knob: #ECE6DA;
         --cw-overlay: rgba(0, 0, 0, 0.6);
         --cw-focus: 0 0 0 3px rgba(143, 180, 217, 0.45);
-        --cw-badge-blue-bg: #1D3350; --cw-badge-blue-fg: #BBD6F5;
+        --cw-badge-blue-bg: #22344A; --cw-badge-blue-fg: #8FB4D9;
         --cw-badge-purple-bg: #2E2350; --cw-badge-purple-fg: #D4C6FE;
         --cw-badge-amber-bg: #3A2C10; --cw-badge-amber-fg: #FCD34D;
         --cw-badge-pink-bg: #3D1830; --cw-badge-pink-fg: #F9A8D4;
@@ -156,6 +156,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--cw-bg); }
+/* ticks and radio dots in ink blue, not the browser's own blue */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cw-primary); }
 [hidden] { display: none !important; }
 a { color: var(--cw-primary); }
 h1 { font-size: 1.9rem; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
@@ -215,6 +217,7 @@ h3 { font-size: 1.05rem; margin: 0; font-weight: 600; }
 .cw-event:last-child { border-bottom: 0; }
 .cw-event-time { color: var(--cw-muted); white-space: nowrap; font-size: 0.9rem; }
 .cw-event-error .cw-event-message { color: var(--cw-bad); }
+.cw-event-warning .cw-event-message { color: var(--cw-warn-text); }
 .cw-event-details code { display: block; white-space: pre-wrap; font-size: 0.8rem; color: var(--cw-muted); margin-top: 0.3rem; }
 
 /* badges */
@@ -259,7 +262,7 @@ h3 { font-size: 1.05rem; margin: 0; font-weight: 600; }
 .cw-dns-label { display: block; font-weight: 500; font-size: 0.9rem; margin-bottom: 0.4rem; }
 .cw-radio-group { display: flex; flex-direction: column; gap: 0.45rem; }
 .cw-radio { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.cw-radio input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--cw-primary); }
+.cw-radio input { width: 1rem; height: 1rem; margin: 0; }
 .cw-field label { display: block; font-weight: 500; font-size: 0.9rem; margin-bottom: 0.3rem; }
 .cw-field input, .cw-field select {
     width: 100%; font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--cw-border-strong); border-radius: 8px; background: var(--cw-card); color: var(--cw-text);
@@ -316,7 +319,7 @@ h3 { font-size: 1.05rem; margin: 0; font-weight: 600; }
 .cw-level-card:hover { border-color: var(--cw-primary); }
 .cw-level-card.is-selected { border: 2px solid var(--cw-primary); background: var(--cw-primary-soft); padding: calc(0.7rem - 1px) calc(0.8rem - 1px); }
 .cw-level-card:has(input:focus-visible) { outline: 2px solid var(--cw-primary); outline-offset: 2px; }
-.cw-level-card input { margin: 0.2rem 0 0; accent-color: var(--cw-primary); flex: none; }
+.cw-level-card input { margin: 0.2rem 0 0; flex: none; }
 .cw-level-card-text { display: flex; flex-direction: column; gap: 0.15rem; }
 .cw-level-card-name { font-weight: 600; }
 .cw-level-card-line { color: var(--cw-muted); font-size: 0.85rem; line-height: 1.35; }
@@ -412,9 +415,9 @@ a.cw-light:hover { border-color: var(--cw-primary); }
 .cw-networks-compact .cw-card-head, .cw-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .cw-dot { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
 .cw-dot::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--cw-muted); }
-.cw-dot-ok::before { background: var(--cw-dot-ok, #22A55A); }
-.cw-dot-warn::before { background: var(--cw-dot-warn, #E0A100); }
-.cw-dot-error::before { background: var(--cw-dot-error, #DC3B3B); }
+.cw-dot-ok::before { background: var(--cw-good); }
+.cw-dot-warn::before { background: var(--cw-warn); }
+.cw-dot-error::before { background: var(--cw-bad); }
 .cw-toolbar { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
 .cw-segmented { display: inline-flex; border: 1px solid var(--cw-border); border-radius: 8px; overflow: hidden; }
 .cw-segmented button { border: 0; background: var(--cw-card); color: var(--cw-text); padding: 0.35rem 0.8rem; font: inherit; cursor: pointer; }
@@ -492,7 +495,7 @@ a.cw-light:hover { border-color: var(--cw-primary); }
 .cw-device-list { display: flex; flex-direction: column; max-height: 14rem; overflow-y: auto; }
 .cw-field label.cw-device, .cw-device { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.35rem 0.2rem; border-top: 1px solid var(--cw-border); cursor: pointer; font-weight: normal; margin: 0; }
 .cw-device:first-child { border-top: 0; }
-.cw-exception-form .cw-device input { width: auto; margin: 0.2rem 0 0; accent-color: var(--cw-primary); }
+.cw-exception-form .cw-device input { width: auto; margin: 0.2rem 0 0; }
 .cw-device-text { display: flex; flex-direction: column; }
 .cw-device-name { font-weight: 500; }
 .cw-device-meta { color: var(--cw-muted); font-size: 0.8rem; }
@@ -782,8 +785,8 @@ button.cw-nav-link { width: 100%; border: 0; background: none; font: inherit; te
 .cw-check-form .cw-field { margin: 0; min-width: 12rem; flex: 1; }
 .cw-check-result { margin-top: 0.75rem; }
 .cw-check-line { margin: 0 0 0.25rem; }
-.cw-check-blocked strong { color: var(--cw-dot-error, #DC3B3B); }
-.cw-check-allowed strong, .cw-check-open strong { color: var(--cw-dot-ok, #22A55A); }
+.cw-check-blocked strong { color: var(--cw-bad); }
+.cw-check-allowed strong, .cw-check-open strong { color: var(--cw-good); }
 .cw-router-wide-line { margin: 0.25rem 0 0.5rem; }
 
 /* type badge next to the name: network page header, Overview table */
@@ -812,7 +815,7 @@ body.has-unsaved-bar { padding-bottom: 4.5rem; }
     max-width: min(40rem, calc(100vw - 2rem)); padding: 0.7rem 0.9rem 0.7rem 1rem; border-radius: 10px; background: var(--cw-text); color: var(--cw-card);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
 body.has-unsaved-bar .cw-toast { bottom: 5rem; }
-.cw-toast.is-error { background: var(--cw-bad); color: #fff; }
+.cw-toast.is-error { background: var(--cw-bad); color: var(--cw-on-primary); }
 .cw-toast-text { flex: 1; }
 .cw-toast-action { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 0.3rem 0.7rem; font: inherit; font-weight: 600; cursor: pointer; }
 .cw-toast-close { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 1rem; opacity: 0.8; }
@@ -887,8 +890,10 @@ body.is-setup .cw-setup-line { display: none; }
 .cw-ok-line svg { width: 18px; height: 18px; }
 .cw-setup-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--cw-border); flex-wrap: wrap; }
 .cw-setup-addresses summary, .cw-setup-hw summary { cursor: pointer; color: var(--cw-primary); }
-.cw-vlan-card { background: #fff; color: #141A22; border: 1px solid var(--cw-border); border-radius: 12px; padding: 1.1rem 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
-.cw-vlan-card .cw-table th, .cw-vlan-card .cw-table td { color: #141A22; }
+/* printed for the switch: white with dark text in both themes */
+.cw-vlan-card { background: #fff; color: #2C3E50; border: 1px solid var(--cw-border); border-radius: 12px; padding: 1.1rem 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.cw-vlan-card .cw-table th, .cw-vlan-card .cw-table td { color: #2C3E50; }
+.cw-vlan-card .cw-muted { color: #566373; }
 .cw-vlan-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 @media (max-width: 760px) {
     .cw-setup-cards, .cw-setup-choices.cols-2 { grid-template-columns: 1fr; }

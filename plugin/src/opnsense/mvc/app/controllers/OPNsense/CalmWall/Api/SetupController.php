@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Api;
@@ -88,9 +89,12 @@ class SetupController extends ApiControllerBase
             'networks' => array_map(fn($t) => ['id' => $t, 'name' => Templates::networkName($t),
                 'tag' => \OPNsense\CalmWall\Engine\AddressPlan::TEMPLATE_TAGS[$t] ?? null,
                 'exists' => in_array($t, array_column($mdl->networksArray(), 'template'), true)], Setup::OFFER),
-            'recommend' => ['ids' => Setup::idsSuggestion($recommend),
-                'line' => Text::t('Your router (%s) handles this at full speed.', trim(sprintf('%d cores, %s', $cores,
-                    \OPNsense\CalmWall\Engine\Filters::size((int)($facts['ram_mb'] ?? 0)))))],
+            'recommend' => ['ids' => Setup::idsSuggestion($recommend), 'level' => $recommend['level'],
+                'line' => Setup::idsSuggestion($recommend) === 'recommended'
+                    ? Text::t('Your router (%s) handles this at full speed.', trim(sprintf('%d cores, %s', $cores,
+                        \OPNsense\CalmWall\Engine\Filters::size((int)($facts['ram_mb'] ?? 0)))))
+                    : Text::t('For your router (%s) we suggest Minimal: higher levels may slow the internet down.', trim(sprintf('%d cores, %s', $cores,
+                        \OPNsense\CalmWall\Engine\Filters::size((int)($facts['ram_mb'] ?? 0)))))],
             'safety' => Ids::safetyLines(),
         ];
     }

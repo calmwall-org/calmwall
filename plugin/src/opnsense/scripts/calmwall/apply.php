@@ -2,7 +2,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -411,6 +412,24 @@ try {
         EngineLock::release($lock);
         $busy = $lock === null || Window::load() !== null || IdsJobs::active() || \OPNsense\CalmWall\Adapter\Updater::running();
         $result = \OPNsense\CalmWall\Adapter\RuleUpdates::update($busy);
+    } elseif ($mode === 'installed') {
+        // after an install or upgrade: only what CalmWall already manages; a router in setup or
+        // View only keeps its Suricata as it is
+        $mdl = new \OPNsense\CalmWall\CalmWall();
+        $managed = !\OPNsense\CalmWall\CalmWall::viewOnly() && (string)$mdl->settings->setup_state === 'done';
+        $synced = \OPNsense\CalmWall\Adapter\SuricataInclude::sync($managed && (string)$mdl->settings->ids_enabled === '1');
+        $result = ['status' => 'ok'];
+        if ($managed) {
+            $lock = lockOrBusy();
+            $result = $lock === null ? busy() : (new Engine())->applyRuleJob();
+            EngineLock::release($lock);
+        }
+        if (!$synced) {
+            // the package's install step ignores the answer, so it goes to the events
+            $text = \OPNsense\CalmWall\Engine\Text::t('The Active Protection watchdog file %s could not be written or removed.', \OPNsense\CalmWall\Adapter\SuricataInclude::FILE);
+            (new \OPNsense\CalmWall\Adapter\Events())->add('protection.ids_include', 'error', 'CalmWall', $text);
+            $result = ['status' => 'failed', 'message' => $text] + $result;
+        }
     } elseif ($mode === 'ids_rules_job') {
         // the rule update job now: OPNsense's default job taken over, or a new time
         $lock = lockOrBusy();

@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -37,7 +38,7 @@ final class IdsStatus
         return match ((string)($watch['result'] ?? '')) {
             'starting' => $out('starting', 'blue', Text::t('Starting… usually up to 3 minutes')),
             'restarted' => $out('restarting', 'red', Text::t('Not working — CalmWall is restarting it')),
-            'given_up' => $out('given_up', 'red', Text::t('Not working — it keeps stopping. Open the Protection page.')),
+            'given_up' => $out('given_up', 'red', Text::t('Not working — it keeps stopping, and CalmWall stopped restarting it. Turn it off and on again to start it once more; if it stops again, choose a lower level.')),
             'working' => $out('working', 'green', Text::t('Active Protection is working · checked %s ago', Threats::ago($now - $checked))),
             default => $out('unknown', 'amber', Text::t("Can't check Active Protection right now")),
         };

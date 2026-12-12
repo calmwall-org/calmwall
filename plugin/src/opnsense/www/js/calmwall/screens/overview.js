@@ -67,7 +67,7 @@ export function qualityLine(gw) {
 /** turn on OPNsense's gateway monitor: said plainly, then applied like every change */
 async function measureQuality() {
     const ok = await confirmDialog(t('Measure the connection quality?'),
-        t('OPNsense pings 1.1.1.1 (Cloudflare) every 5 seconds through your internet connection and shows the delay, the loss and how long the internet was up. This uses about 90 MB of data a month. You can turn it off again in OPNsense or by asking CalmWall.'),
+        t('OPNsense pings 1.1.1.1 (Cloudflare) every 5 seconds through your internet connection and shows the delay, the loss and how long the internet was up. This uses about 90 MB of data a month. You can turn it off again in OPNsense: System › Gateways.'),
         t('Measure'));
     if (!ok) {
         return;
@@ -78,8 +78,12 @@ async function measureQuality() {
         return;
     }
     const applied = r.apply;
-    flash(applied.status === 'ok' ? 'success' : 'error', applied.status === 'ok' ? t('The connection quality is measured from now on.')
-        : (applied.status_msg || applied.message || t('The change could not be applied.')));
+    // the router says "measured" only after it checked OPNsense's monitor
+    if (applied.status === 'ok' && !applied.monitor_problem) {
+        flash('success', t('The connection quality is measured from now on.'));
+    } else {
+        flash('error', applied.monitor_problem || applied.status_msg || applied.message || t('The change could not be applied.'));
+    }
     await refresh();
 }
 
@@ -333,7 +337,7 @@ function networksTable(rows, stats, lanInfo) {
 
 export function eventList(eventsList) {
     if (!eventsList.length) {
-        return h('p', { class: 'cw-muted' }, t('No events yet. Changes to your networks will show up here.'));
+        return h('p', { class: 'cw-muted' }, t('No events yet. Changes, protection and update events will show up here.'));
     }
     return h('ul', { class: 'cw-event-list' }, eventsList.map((e) => h('li', { class: `cw-event cw-event-${word(e.severity)}` },
         h('span', { class: 'cw-event-message' }, e.message),

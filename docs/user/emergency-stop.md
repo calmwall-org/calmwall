@@ -61,7 +61,7 @@ Emergency stop, Pause, Restore and Resume do not fail because the router is busy
 
 If the router is busy with another change, for example while Active Protection restarts:
 
-- A window **Applying the change** says "This will be done in a moment." and "You can close this page: it continues on the router."
+- A window **Applying the change** says "This is done when the change being applied now has finished. That can take up to 10 minutes." and "You can close this page: it continues on the router."
 - Until then the pages show "Emergency stop, Pause or Resume: done as soon as the change that is running now ends."
 
 ## When something did not work

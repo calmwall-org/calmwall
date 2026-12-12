@@ -78,6 +78,6 @@ The steps for the bar:
 - Unbound DNS in OPNsense: the entries "[CalmWall] DNS over TLS: …" or "[CalmWall] DNS: …" for Cloudflare (1.1.1.1, 1.0.0.1) and Quad9 (9.9.9.9, 149.112.112.112). None for the router's own DNS.
 - Unbound's DNSSEC switch.
 - Unbound blocklists: entries "[CalmWall] DNS filter: …" and "[CalmWall] DNS block: …".
-- A backup before every change. You can undo it on the Backups page.
+- A backup before every change you apply on this page. You can undo it on the Backups page.
 
 CalmWall does not change OPNsense's "Use system nameservers" switch or forwarders you set in OPNsense yourself.

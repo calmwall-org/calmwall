@@ -109,7 +109,7 @@ export async function idsCard() {
     function draw() {
         const levels = saved.levels.map((l) => choice('cw-ids-level', String(l.level), form.level === l.level,
             Boolean(l.problem) && l.level !== saved.level,
-            t('Level %s: %s', l.level, l.name) + (l.level === 3 ? ` (${t('recommended')})` : ''),
+            t('Level %s: %s', l.level, l.name) + (l.level === saved.recommend.level ? ` (${t('recommended for your router')})` : ''),
             `${l.line} ${t('About %s of memory.', l.memory)}`, l.problem, (v) => { form.level = Number(v); draw(); preview(); }));
         const modes = [
             choice('cw-ids-mode', 'block', form.mode === 'block', false, t('Block threats'),

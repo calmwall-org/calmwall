@@ -220,7 +220,9 @@ export async function runCheck(into) {
 async function installCalmWall(row) {
     const body = h('div', null,
         h('p', null, t('CalmWall %s replaces %s.', row.version, row.current)),
-        h('p', null, t('Before the update CalmWall makes a backup of all settings, keeps a copy of the installed version and, where possible, a ZFS boot environment. After the update Health runs. You can undo the update afterwards.')),
+        h('p', null, t('Before the update CalmWall makes a backup of all settings, keeps a copy of the installed version and, where possible, a ZFS boot environment. After the update Health runs.')),
+        // View only has no Undo
+        isViewOnly() ? null : h('p', null, t('You can undo the update afterwards.')),
         h('p', { class: 'cw-muted cw-small' }, t('Your networks keep working during the update. The update comes from the CalmWall package repository.')));
     if (!(await confirmDialog(t('Update CalmWall to %s?', row.version), body, t('Update CalmWall')))) {
         return;
@@ -288,7 +290,7 @@ async function undoOpnsense(st) {
     const confirm = typedConfirm(last.installed, 'cw-undo-os-confirm');
     const changes = st.changes_since || [];
     const body = h('div', null,
-        h('p', null, t('Undo returns the whole router to the moment before the update — including settings you changed after the update. Your current settings are saved as a backup first, so you can look at them later.')),
+        h('p', null, t('Undo returns the whole router to the moment before the update — including settings you changed after the update, and the router login of that time (users, passwords, two-step login). Your current settings are saved as a backup first, so you can look at them later.')),
         h('p', null, t('The router restarts with OPNsense %s (a few minutes without internet).', last.from)),
         changes.length
             ? [h('p', null, t('CalmWall changes made since the update, which will be undone:')),
@@ -400,8 +402,11 @@ function rowCard(key, row, st) {
         if (row.notes?.length) {
             body.push(h('p', { class: 'cw-small' }, t("What's new:")), h('ul', { class: 'cw-consequences' }, row.notes.map((n) => h('li', null, n))));
         }
-        body.push(h('div', { class: 'cw-form-actions' },
-            button(t('Update CalmWall'), { kind: 'primary', disabled: st.busy, onclick: () => installCalmWall(row) })));
+        // no button for an install the router would refuse
+        body.push(!row.through_calmwall
+            ? h('p', { class: 'cw-muted' }, t('Cannot be installed: %s', row.why_not))
+            : h('div', { class: 'cw-form-actions' },
+                button(t('Update CalmWall'), { kind: 'primary', disabled: st.busy, onclick: () => installCalmWall(row) })));
     } else {
         if (key === 'major' && row.compat !== 'tested') {
             body.push(h('p', { class: 'cw-small' }, t('CalmWall may stop working until it is updated for %s. We recommend waiting.', row.version)));
@@ -511,7 +516,7 @@ function settingsCard(st) {
         radio('ask', t('Ask me first'), t('You see a notice and install with a button.')),
         radio('auto', t('Install fixes automatically at night'), t('Only fixes (for example 0.4.0 → 0.4.1). New features and OPNsense updates always wait for you.')),
         h('div', { class: 'cw-inline-field' }, h('label', { for: 'cw-update-hour' }, t('Time of the night check')), hours),
-        h('p', { class: 'cw-muted cw-small' }, t('Every day at this time the router asks OPNsense whether updates are available.')),
+        h('p', { class: 'cw-muted cw-small' }, t('Every day at this time the router asks OPNsense and the CalmWall repository whether updates are available.')),
         h('div', { class: 'cw-form-actions' }, save));
 }
 
@@ -541,7 +546,7 @@ export async function render(el) {
         h('p', { class: 'cw-small cw-update-versions' }, t('Installed: CalmWall %s · OPNsense %s', st.installed.calmwall, st.installed.opnsense), ' · ',
             h('span', { class: 'cw-muted' }, st.problem || !st.last_check ? lastOk : t('Last checked: %s', formatTime(st.last_check)))),
         checking,
-        !st.last_check ? h('p', { class: 'cw-muted cw-small' }, t('Not checked yet. The router checks every night.')) : null,
+        !st.last_check ? h('p', { class: 'cw-muted cw-small' }, t('Not checked yet. The router checks every night at %s.', `${String(st.settings?.hour ?? 3).padStart(2, '0')}:00`)) : null,
         // a failed check never reads as "up to date": what failed, what to check, when it last worked
         st.problem ? notice('warn', h('strong', null, t('Could not check for updates.')), ' ', st.problem, ' ',
             t('Check that the router\'s internet connection and website names work (Health), then press Check now.'), ' ', lastOk) : null,

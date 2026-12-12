@@ -17,5 +17,5 @@ export async function render(el) {
     el.replaceChildren(
         pageHeader(t('Events'), t('What happened on your router, newest first.')),
         card(null, rows.length ? h('ul', { class: 'cw-event-list' }, rows)
-            : h('p', { class: 'cw-muted' }, t('No events yet. Changes to your networks will show up here.'))));
+            : h('p', { class: 'cw-muted' }, t('No events yet. Changes, protection and update events will show up here.'))));
 }

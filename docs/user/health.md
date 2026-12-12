@@ -41,7 +41,7 @@ Some data is collected in the background (for example, Active Protection is chec
 
 Only the button that fits is shown.
 
-- **Repair**: for CalmWall rules and settings that were changed in OPNsense. The window **Repair CalmWall rules?** shows what will be put back. **Repair** does it, **Cancel** leaves it. Then: "The CalmWall rules were repaired."
+- **Repair**: for CalmWall rules and settings that were changed in OPNsense. The window **Repair what CalmWall set?** shows what will be put back, a network changed in OPNsense included. **Repair** does it, **Cancel** leaves it. Then: "Repaired: CalmWall's own rules and settings are back."
 - **Unblock**: at once lifts the block of a device caught by scan protection. Without it, the block ends by itself after 15 minutes.
 - **Restore internet** ends the Emergency stop. **Resume** ends the pause of one network.
 - **Find a DNS that works**: "Testing… (up to a minute)". The router tests the current DNS. If it works, nothing changes. If not, it tries the other ways and keeps the first that works. A DNS you chose yourself is only tested, never replaced.
@@ -57,7 +57,7 @@ In View only there are fewer lines, and buttons that would change something are 
 
 Just opening Health changes nothing. For the DNS test, the router only looks up a few names.
 
-- **Repair**: a backup first. Then the firewall rules, address lists, device reservations and CalmWall settings are put back. Your own rules are not touched.
+- **Repair**: a backup first. Then the firewall rules, address lists, device reservations, CalmWall settings and changed networks are put back. Your own rules are not touched. Like any change, Repair waits for your confirmation: if the router does not hear from you in time (for example because a network's address changed under you), it goes back by itself.
 - **Unblock**: removes the device from the list of blocked scanners and writes an event.
 - **Restore internet** / **Resume**: remove CalmWall's blocking rule.
 - **Find a DNS that works**, **Use encrypted DNS**, **Try encrypted again**: if another DNS is chosen, a backup first, then Unbound's settings change.

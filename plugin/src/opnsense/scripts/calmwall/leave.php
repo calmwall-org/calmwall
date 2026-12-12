@@ -2,7 +2,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 /*
@@ -29,6 +30,8 @@ try {
     }
     // the nightly rule update runs OPNsense's own command again (CalmWall's goes with the package)
     \OPNsense\CalmWall\Adapter\RuleUpdates::giveBack();
+    // not a package file, so it is removed here; Suricata's config then stops naming it
+    \OPNsense\CalmWall\Adapter\SuricataInclude::sync(false);
     foreach (Leave::stays(Leave::traps($s, $mdl->networksArray()), false, !empty($s['ids_enabled'])) as $line) {
         echo "CalmWall: $line\n";
     }

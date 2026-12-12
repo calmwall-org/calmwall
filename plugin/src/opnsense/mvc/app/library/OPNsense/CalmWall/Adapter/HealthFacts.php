@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Adapter;
@@ -40,7 +41,7 @@ class HealthFacts
             'networks' => $networks,
             'ranges' => $facts['dnsmasq']['ranges'] ?? [],
             'rule_drift' => $plan['rule_drift'],
-            'network_drift' => array_keys($plan['drift']),
+            'network_drift' => array_map(fn($actions) => \OPNsense\CalmWall\Engine\NetworkDrift::what($actions), $plan['drift']),
             'network_lost' => $plan['lost'],
             'protection_gaps' => Planner::protectionGaps($plan, $networks),
             'manual_rules' => $facts['manual_rules'] ?? [],

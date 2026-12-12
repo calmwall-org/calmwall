@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -83,7 +84,7 @@ final class Ids
         return match ($level) {
             1 => Text::t('Malware, botnets and known bad hosts. Almost no false alarms; for weak routers.'),
             2 => Text::t('Level 1, plus attacks on known weaknesses.'),
-            3 => Text::t('Level 2, plus phishing and infected devices; scans only warn. Recommended.'),
+            3 => Text::t('Level 2, plus phishing and infected devices; scans only warn.'),
             4 => Text::t('Level 3, plus web attacks, file sharing and policy rules. Needs a strong router; some things may be blocked by mistake.'),
             5 => Text::t('Level 4, plus almost all other categories, which only warn. For experts.'),
             default => Text::t('Active Protection is off.'),

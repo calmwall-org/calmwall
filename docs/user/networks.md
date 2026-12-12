@@ -76,7 +76,7 @@ These do not wait in the bar:
 3. If the browser cannot reach the router for 2 minutes, the router puts the old settings back by itself: "Your change was undone automatically." Press **Reload** and apply again.
 
 Keep the page open while the windows show.  
-After 20 seconds without an answer you see "The router does not answer yet." and **Keep changes**. This button only tries again at once.
+After 20 seconds without an answer you see "The router does not answer yet." and **Try again now**. This button asks the router again at once.
 
 ## Delete a network
 

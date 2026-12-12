@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -463,13 +464,25 @@ class NetworksController extends ApiMutableModelControllerBase
         $plain = Planner::plan($settings, $networks, $facts);
         $drift = $plain['rule_drift'];
         $steps = [];
+        if (($gaps = Planner::protectionGaps($plain, $networks)) !== []) {
+            $steps[] = Text::t('Block the internet again in: %s (its Emergency stop or Pause rule is missing)', implode(', ', $gaps));
+        }
+        foreach ($plain['drift'] as $uuid => $actions) {
+            $name = (string)($networks[$uuid]['name'] ?? $uuid);
+            $what = \OPNsense\CalmWall\Engine\NetworkDrift::what($actions);
+            $steps[] = in_array($uuid, $plain['lost'], true)
+                ? Text::t('Network "%s": %s, and its firewall rules moved there; anything that is not CalmWall\'s own stays.', $name, implode('; ', $what['parts']))
+                : ($what['complete']
+                    ? Text::t('Network "%s": %s; anything that is not CalmWall\'s own stays.', $name, implode('; ', $what['parts']))
+                    : Text::t('Set network "%s" again as CalmWall set it (its VLAN, interface and DHCP); anything that is not CalmWall\'s own stays.', $name));
+        }
         foreach ($drift as $key => $d) {
             // the same words as Health: what it is, where, what is different now
             $steps[] = $d['reason'] === 'deleted'
                 ? Text::t('Create again: %s', \OPNsense\CalmWall\Engine\Health::driftLine($d, $networks))
                 : Text::t('Restore: %s', \OPNsense\CalmWall\Engine\Health::driftLine($d, $networks));
         }
-        return ['result' => 'ok', 'drift' => count($drift), 'steps' => $steps, 'actions' => $fixes];
+        return ['result' => 'ok', 'drift' => count($drift) + count($plain['drift']), 'steps' => $steps, 'actions' => $fixes];
     }
 
     /** POST networks/repair: apply + replace drifted CalmWall rules */

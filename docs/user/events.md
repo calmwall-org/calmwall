@@ -11,7 +11,7 @@ One list, the newest line on top. Each line has a message in plain words and its
 - The router keeps the newest 1000. When the list is full, the oldest lines go.
 - If one device causes so many threat lines that they fill more than half of the list, the oldest of those threat lines go first. So they cannot push out the important lines.
 - The list is read when you open the page. Reload the page to see newer lines.
-- While there is nothing yet: "No events yet. Changes to your networks will show up here."
+- While there is nothing yet: "No events yet. Changes, protection and update events will show up here."
 
 The last five events are also on the Overview, under **Recent events**.
 

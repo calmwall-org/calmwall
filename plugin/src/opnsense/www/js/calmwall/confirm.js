@@ -11,7 +11,7 @@ import { signedOut } from 'cw/signedout.js';
 const FIRST_TRY = 3500; // after the router dropped the old connections
 const EVERY = 2000;
 const TRY_TIMEOUT = 4000;
-const SHOW_KEEP_AFTER = 20000; // a "Keep changes" button when the check is slow
+const SHOW_KEEP_AFTER = 20000; // a "Try again now" button when the check is slow
 let active = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,7 +125,7 @@ async function run(c) {
             keepShown = true;
             text.textContent = t('The router does not answer yet.');
             hint.textContent = t('If it stays like this, the change is undone at %s.', clock(undoAt));
-            actions.replaceChildren(button(t('Keep changes'), { kind: 'primary', onclick: () => { now = true; } }));
+            actions.replaceChildren(button(t('Try again now'), { kind: 'primary', onclick: () => { now = true; } }));
         }
         for (let waited = 0; waited < EVERY && !now; waited += 250) {
             await sleep(250);
@@ -138,14 +138,14 @@ async function run(c) {
         // page or put back; this page does not know which
         what.textContent = c.summary || '';
         text.textContent = t('The router did not answer, so this page cannot tell whether the change was kept or put back.');
-        hint.textContent = t('Unless it was confirmed from another page, the change was undone after 2 minutes. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Reload to see the router as it is now.');
+        hint.textContent = t('Unless it was confirmed from another page, the change was undone when its time ran out. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Reload to see the router as it is now.');
         actions.replaceChildren(button(t('Reload'), { kind: 'primary', onclick: () => window.location.reload() }));
         return new Promise(() => {});
     }
     what.textContent = c.summary ? t('Undone: %s.', c.summary) : '';
     text.textContent = t('Your change was undone automatically.');
     // the likely causes, in plain words
-    hint.textContent = t('Your browser could not reach the router within 2 minutes, so the change was undone. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Apply again.');
+    hint.textContent = t('Your browser could not reach the router in time, so the change was undone. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Apply again.');
     actions.replaceChildren(button(t('Reload'), { kind: 'primary', onclick: () => window.location.reload() }));
     return new Promise(() => {});
 }

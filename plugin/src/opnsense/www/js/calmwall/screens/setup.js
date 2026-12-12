@@ -5,7 +5,7 @@
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
-import { button, icon, justMovedNotice, loading, notice } from 'cw/ui.js';
+import { button, icon, idsChoices, justMovedNotice, loading, notice } from 'cw/ui.js';
 import { notEndedNotice } from 'cw/ended.js';
 import { closeApplying, openApplying } from 'cw/applying.js';
 import { lookOnly, setupDone, viewOnlyLine } from 'cw/mode.js';
@@ -214,11 +214,13 @@ export async function render(el) {
     };
 
     const header = () => {
-        const n = STEPS.indexOf(step) + 1;
+        // "I know networking" skips the VLAN step, so it is not counted
+        const shown = STEPS.filter((st) => st !== 'vlans' || !a.advanced);
+        const n = shown.indexOf(step) + 1;
         return h('header', { class: 'cw-setup-head' },
             h('div', { class: 'cw-setup-brand' }, icon('logo'), h('strong', null, 'CalmWall'), h('span', { class: 'cw-muted' }, t('Setup'))),
-            h('div', { class: 'cw-setup-progress' }, h('span', { class: 'cw-muted cw-small' }, t('Step %s of %s', n, STEPS.length)),
-                h('span', { class: 'cw-setup-bars', 'aria-hidden': 'true' }, STEPS.map((_, i) => h('span', { class: i < n ? 'is-done' : '' })))));
+            h('div', { class: 'cw-setup-progress' }, h('span', { class: 'cw-muted cw-small' }, t('Step %s of %s', n, shown.length)),
+                h('span', { class: 'cw-setup-bars', 'aria-hidden': 'true' }, shown.map((_, i) => h('span', { class: i < n ? 'is-done' : '' })))));
     };
     const footer = (back, next) => h('footer', { class: 'cw-setup-foot' }, back || h('span'), next);
     const backBtn = () => button(t('Back'), { onclick: () => go(prevStep(step, a)) });
@@ -302,7 +304,7 @@ export async function render(el) {
                 const error = h('div', { 'aria-live': 'polite' });
                 // two plain choices: a checkbox marked "optional" was not seen as a way to skip
                 let two = false;
-                const skipped = h('p', { class: 'cw-muted cw-small', hidden: true }, t('Skipped. You can turn it on later on the Security page.'));
+                const skipped = h('p', { class: 'cw-muted cw-small', hidden: true }, t('Skipped. You can turn it on later on the Router login page.'));
                 const choose = (on) => {
                     two = on;
                     setupBox.hidden = !on;
@@ -525,9 +527,9 @@ export async function render(el) {
                     h('div', { class: 'cw-setup-prot-head' }, h('div', null, h('h2', null, t('Active Protection'), tech('intrusion prevention · IDS/IPS · Suricata')),
                         h('p', { class: 'cw-muted' }, t('Checks internet traffic for hacking attempts and infected devices calling home, and stops them.'))),
                     sw(t('Active Protection'), idsOn, (on) => { a.ids = on ? facts.recommend.ids : 'off'; go(step); })),
-                    idsOn ? [seg(t('Active Protection level'), a.ids, [['basic', t('Basic')], ['recommended', t('Recommended')], ['maximum', t('Maximum')]], (v) => { a.ids = v; go(step); }),
-                        h('p', null, ({ basic: t('Basic: the most important checks, for a less powerful router.'),
-                            recommended: t('Recommended: good protection for most homes, without slowing your internet.'),
+                    idsOn ? [seg(t('Active Protection level'), a.ids, idsChoices(facts.recommend.level), (v) => { a.ids = v; go(step); }),
+                        h('p', null, ({ basic: t('Minimal: the most important checks, for a less powerful router.'),
+                            recommended: t('Balanced: good protection for most homes, without slowing your internet.'),
                             maximum: t('Maximum: every check. Needs a strong router and can slow fast connections.') })[a.ids]),
                         a.ids === facts.recommend.ids ? h('p', { class: 'cw-ok-line' }, icon('check'), facts.recommend.line) : null]
                         : h('p', { class: 'cw-toggle-warning' }, icon('warn'), t('Active Protection stays off. You can turn it on any time on the Protection page.'))),
@@ -608,7 +610,7 @@ export async function render(el) {
                 h('h1', null, t('Your network is ready')),
                 notEnded ? notEndedNotice(notEnded) : null,
                 justMoved ? justMovedNotice() : null,
-                a.ids !== 'off' ? h('p', { class: 'cw-setup-lead' }, t('Active Protection is starting (up to 10 minutes).')) : null,
+                a.ids !== 'off' ? h('p', { class: 'cw-setup-lead' }, t('Active Protection is starting (up to 12 minutes).')) : null,
                 certNote(location.host),
                 a.vlans || a.advanced ? vlanCard : h('p', { class: 'cw-setup-lead' }, `${protectedLine(a)} ${t('Separate networks can be added any time on the Networks page.')}`),
                 h('h2', null, t('How do you want to use CalmWall?')),

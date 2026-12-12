@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -287,14 +288,7 @@ class Stats
     /** the internet gateway: status, latency and loss (only when OPNsense monitors it), 24 h latency, share up this week */
     private static function gateway(int $now): array
     {
-        $all = json_decode((string)shell_exec('/usr/local/sbin/configctl interface gateways status 2>/dev/null'), true) ?: [];
-        $gw = null;
-        foreach ($all as $g) {
-            if (stripos((string)($g['name'] ?? ''), 'WAN') === 0) {
-                $gw = $g;
-                break;
-            }
-        }
+        $gw = self::gatewayStatus(Facts::wanGateway()['name'] ?? null);
         if ($gw === null) {
             return ['name' => '', 'status' => 'unknown', 'monitored' => false];
         }
@@ -313,6 +307,32 @@ class Stats
             'day' => Calc::thin(Calc::series($quality, ['delay'], 1000.0), 96),
             'up_week' => Calc::upShare($week),
         ];
+    }
+
+    /** OPNsense's status of the internet gateway CalmWall uses, or null */
+    private static function gatewayStatus(?string $name): ?array
+    {
+        if ($name === null) {
+            return null;
+        }
+        $all = json_decode((string)shell_exec('/usr/local/sbin/configctl interface gateways status 2>/dev/null'), true) ?: [];
+        foreach ($all as $g) {
+            if ((string)($g['name'] ?? '') === $name) {
+                return $g;
+            }
+        }
+        return null;
+    }
+
+    /** the status can still name a monitor whose process has died, so check both */
+    public static function monitorRunning(string $name): bool
+    {
+        $gw = self::gatewayStatus($name);
+        if ($gw === null || ($gw['monitor'] ?? '~') === '~') {
+            return false;
+        }
+        exec('/bin/pgrep -F ' . escapeshellarg('/var/run/dpinger_' . $gw['name'] . '.pid') . ' >/dev/null 2>&1', $out, $rc);
+        return $rc === 0;
     }
 
     private static function memory(): array

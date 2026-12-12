@@ -13,6 +13,9 @@ REQUEST="UPDATE CALMWALL"
 ACTION=${1}
 ARG=${2}
 OK=0
+# the repository keys and settings this package owns, before the other version replaces it
+BEFORE=$(mktemp -t calmwall.XXXXXX)
+${PKG} query '%Fp' os-calmwall 2>/dev/null | grep '^/usr/local/etc/calmwall/pkg/' | sort > "${BEFORE}"
 
 case "${ACTION}" in
 install)
@@ -30,6 +33,7 @@ undo)
 	;;
 *)
 	output_txt "CalmWall: unknown action"
+	rm -f "${BEFORE}"
 	output_done
 	;;
 esac
@@ -45,11 +49,17 @@ if [ "${OK}" = "1" ]; then
 			rm -f "${F}"
 		done
 		find /usr/local/opnsense -ipath '*calmwall*' -type d -empty -delete
+		# only what the replaced package owned: a file put there by hand stays for Health to report
+		comm -23 "${BEFORE}" "${OWNED}" | while read -r F; do
+			output_txt "CalmWall: removed stale ${F}"
+			rm -f "${F}"
+		done
 	else
 		output_txt "CalmWall: the package file list could not be read, no old files removed"
 	fi
 	rm -f "${OWNED}"
 fi
+rm -f "${BEFORE}"
 
 output_cmd /usr/local/opnsense/scripts/calmwall/updates.php finish ${OK}
 output_done keep-log

@@ -37,8 +37,8 @@ If a check fails, do not install.
 
 Copy the package to the router and install it as root (use your file name and your router's address):
 ```
-scp os-calmwall-0.5.0.pkg root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 pkg add /tmp/os-calmwall-0.5.0.pkg
+scp os-calmwall-0.5.1.pkg root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 pkg add /tmp/os-calmwall-0.5.1.pkg
 ```
 
 ## 3. Open CalmWall

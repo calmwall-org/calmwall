@@ -5,7 +5,7 @@
 import { h } from 'cw/dom.js';
 import { t, tn } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
-import { card, loading, notice, pageHeader } from 'cw/ui.js';
+import { card, idsChoices, loading, notice, pageHeader } from 'cw/ui.js';
 import { threatCard } from 'cw/screens/threats.js';
 import { idsCard, statusLine } from 'cw/screens/ids.js';
 import { advancedOnly, isSimple, simpleOnly } from 'cw/mode.js';
@@ -65,7 +65,8 @@ async function simpleCard() {
     // a level this card does not have is shown as not known, never as "Recommended"
     const ads = filter === 'malware' || filter === 'off' ? 'off' : ({ light: 'light', balanced: 'recommended', strict: 'strict' })[filter] || 'unknown';
     const s = ids.ids;
-    const idsStep = !s.enabled ? 'off' : s.level <= 2 ? 'basic' : s.level <= 3 ? 'recommended' : 'maximum';
+    // a level outside the three choices is named, never shown as one of them
+    const idsStep = !s.enabled ? 'off' : ({ 1: 'basic', 3: 'recommended', 5: 'maximum' })[s.level] || 'unknown';
     const box = h('div', { class: 'cw-simple-protection' });
     const busy = () => box.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
     const setAds = async (v) => {
@@ -116,7 +117,8 @@ async function simpleCard() {
             : ads === 'unknown' ? t('The ad blocking level in use is not one of these three.')
                 : t('Dangerous and fake sites are always blocked, even with ad blocking off.')),
         part('ids', t('Active Protection'), 'intrusion prevention · IDS/IPS · Suricata', t('Checks internet traffic for hacking attempts and infected devices calling home, and stops them.'), idsStep,
-            [['basic', t('Basic')], ['recommended', t('Recommended')], ['maximum', t('Maximum')]], setIds),
+            idsChoices(s.recommend?.level), setIds),
+        ...(idsStep === 'unknown' ? [h('p', { class: 'cw-small cw-muted' }, t('The level in use (Level %s) is not one of these three.', s.level))] : []),
         statusLine(s.status));
     return simpleOnly(card({ class: 'cw-form-section cw-simple-card' }, box));
 }

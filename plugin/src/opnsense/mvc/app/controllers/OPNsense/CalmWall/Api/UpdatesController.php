@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Api;
@@ -68,7 +69,13 @@ class UpdatesController extends ApiControllerBase
 
     public function installAction()
     {
-        return $this->request->isPost() ? self::call(['install'], 300) : ['status' => 'failed'];
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        if (($no = Login::refuseNonAdmin((string)$this->getUserName())) !== null) {
+            return $no;
+        }
+        return self::call(['install'], 300);
     }
 
     public function installOpnsenseAction()

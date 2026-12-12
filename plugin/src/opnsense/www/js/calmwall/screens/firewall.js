@@ -298,7 +298,9 @@ export async function render(el) {
     let expert = false;
     const mapHolder = h('div');
     const drawMap = () => mapHolder.replaceChildren(h('div', { class: 'cw-map-desktop' }, mapGrid(data, expert)),
-        h('div', { class: 'cw-map-phone' }, mapList(data)), mapLegend());
+        h('div', { class: 'cw-map-phone' }, mapList(data)), mapLegend(),
+        expert ? h('p', { class: 'cw-small' }, h('a', { href: '/ui/firewall/filter', class: 'cw-link',
+            onclick: (e) => openOpnsense(e, '/ui/firewall/filter') }, t('Open the rules in OPNsense ↗'))) : '');
     drawMap();
     const expertSwitch = h('label', { class: 'cw-check-inline' },
         h('input', { type: 'checkbox', onchange: (e) => { expert = e.target.checked; drawMap(); } }), t('Show the OPNsense rules (expert)'));
@@ -309,9 +311,7 @@ export async function render(el) {
         pageHeader(t('Firewall'), t('Who can reach what. Click a box to allow something; exceptions are listed below.')),
         update,
         card({ class: 'cw-form-section' }, h('div', { class: 'cw-card-head' }, h('h2', null, t('Access map')), expertSwitch),
-            mapHolder,
-            expert ? h('p', { class: 'cw-small' }, h('a', { href: '/ui/firewall/filter', class: 'cw-link',
-                onclick: (e) => openOpnsense(e, '/ui/firewall/filter') }, t('Open the rules in OPNsense ↗'))) : null),
+            mapHolder),
         card({ class: 'cw-form-section' }, h('div', { class: 'cw-card-head' }, h('h2', null, t('Exceptions')), addButton),
             data.exceptions.length
                 ? h('ul', { class: 'cw-exception-list' }, data.exceptions.map((e) => h('li', null,

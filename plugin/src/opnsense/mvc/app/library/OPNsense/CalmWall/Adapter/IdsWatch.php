@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Adapter;
@@ -42,6 +43,28 @@ class IdsWatch
         if ($applying || self::rcRunning()) {
             self::save(['missing' => 0] + $state);
             return ['status' => 'ok', 'action' => 'busy'];
+        }
+        // Suricata does not start while its config names a missing file
+        $restored = SuricataInclude::restore();
+        if ($restored === 'failed') {
+            // reported once; the disk may stay full for hours
+            if (empty($state['include_failed'])) {
+                (new Events())->add('protection.ids_include', 'error', 'CalmWall',
+                    Text::t('The Active Protection watchdog file %s is missing and could not be written again.', SuricataInclude::FILE));
+            }
+            $state['include_failed'] = true;
+        } else {
+            $state['include_failed'] = false;
+        }
+        if ($restored === 'written') {
+            (new Events())->add('protection.ids_include', 'warning', 'CalmWall', Text::t('The Active Protection watchdog file was missing; CalmWall wrote it again.'));
+        } elseif ($restored === 'reloaded') {
+            // the running Suricata has no command socket until it restarts
+            exec('/usr/bin/timeout -f 120 /usr/local/sbin/configctl ids restart 2>&1');
+            (new Events())->add('protection.ids_include', 'warning', 'CalmWall',
+                Text::t('Active Protection\'s settings no longer named the watchdog file; CalmWall wrote them again and restarted it.'));
+            self::save(['result' => 'starting', 'missing' => 0] + $state);
+            return ['status' => 'ok', 'action' => 'include'];
         }
         $pid = self::pid();
         // no process: traffic flows, so there is time to be sure; only the second check in a row counts

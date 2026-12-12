@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -88,9 +89,11 @@ class Engine
             return ['status' => 'failed', 'actions' => 0, 'errors' => [], 'message' => $p];
         }
         // Active Protection's repair runs after the confirm and reports itself
-        $drift = $repair ? $this->plan($callerIp, false)['plan']['rule_drift'] : [];
-        $drifted = count(array_filter($drift, fn($d) => ($d['kind'] ?? '') !== 'ids'));
-        $idsDrifted = count($drift) - $drifted;
+        $plain = $repair ? $this->plan($callerIp, false)['plan'] : ['rule_drift' => [], 'drift' => []];
+        $drift = $plain['rule_drift'];
+        $rulesDrifted = count(array_filter($drift, fn($d) => ($d['kind'] ?? '') !== 'ids'));
+        $idsDrifted = count($drift) - $rulesDrifted;
+        $drifted = $rulesDrifted + count($plain['drift']);
         $before = (new CalmWall())->networksArray();
         $executor = new Executor();
 

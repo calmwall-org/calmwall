@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Api;
@@ -87,7 +88,9 @@ class LeaveController extends ApiControllerBase
             });
             self::ran('everything', $plan['actions'] > 0);
             (new Events())->add('calmwall.leaving', 'warning', 'CalmWall', Text::t('Removing CalmWall and everything it made.'));
-            return ['status' => 'ok', 'next' => 'apply'];
+            // a stop that is still on stays in OPNsense as a rule, so the last screen says so
+            return ['status' => 'ok', 'next' => 'apply',
+                'stays' => array_slice(Leave::stays(['stop' => !empty($s['emergency_stop']), 'paused' => []], $lift, false), 1)];
         }
         if ($mode !== 'keep') {
             return ['status' => 'failed'];

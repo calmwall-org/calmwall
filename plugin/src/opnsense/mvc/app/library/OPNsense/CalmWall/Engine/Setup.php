@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -254,7 +255,7 @@ final class Setup
         }
         if (!empty($s['ids_enabled'])) {
             if (empty($current['ids_enabled']) || (int)($current['ids_level'] ?? 0) !== $s['ids_level'] || ($current['ids_mode'] ?? '') !== 'block') {
-                $steps[] = Text::t('Turn on Active Protection: %s', self::idsName((int)$s['ids_level']));
+                $steps[] = Text::t('Turn on Active Protection: %s', Ids::levelName((int)$s['ids_level']));
             }
         } elseif (!empty($current['ids_enabled'])) {
             $steps[] = Text::t('Turn off Active Protection');
@@ -282,16 +283,6 @@ final class Setup
             'balanced' => Text::t('Recommended'),
             'strict' => Text::t('Strict'),
             default => Text::t('Off'),
-        };
-    }
-
-    public static function idsName(int $level): string
-    {
-        return match (true) {
-            $level <= 0 => Text::t('Off'),
-            $level <= 2 => Text::t('Basic'),
-            $level <= 3 => Text::t('Recommended'),
-            default => Text::t('Maximum'),
         };
     }
 }

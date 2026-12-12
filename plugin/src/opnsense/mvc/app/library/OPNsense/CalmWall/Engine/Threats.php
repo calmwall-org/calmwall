@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -246,7 +247,7 @@ final class Threats
         return match ($state) {
             'off' => Text::t('Off'),
             'unused' => Text::t('Used only in networks with "Force router DNS"'),
-            'not_loaded' => Text::t('Not loaded yet: OPNsense downloads it after Apply.'),
+            'not_loaded' => Text::t('Not loaded yet: the router downloads it shortly.'),
             'loading' => Text::t('Loading: the router is downloading it.'),
             'empty' => Text::t('Not up to date: it could not be downloaded yet. The router tries again by itself; check the internet connection.'),
             'source_empty' => Text::t('0 addresses: the list has none right now') . ' · ' . Text::t('checked %s ago', self::ago($now - $attempt)),

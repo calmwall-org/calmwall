@@ -8,7 +8,7 @@ In View only the page is not there ([Just look](just-look.md)).
 ## Simple mode
 
 - **Block ads and trackers**: on or off, and **Light**, **Recommended** or **Strict**. It is applied on the click. Off still blocks dangerous and fake sites.
-- **Active Protection**: on or off, and **Basic**, **Recommended** or **Maximum** (levels 1, 3 and 5 of Advanced mode). A change opens the progress window described below.
+- **Active Protection**: on or off, and **Minimal**, **Balanced** or **Maximum** (levels 1, 3 and 5 of Advanced mode; the level that suits your router is marked "recommended for your router"; another level shows none of the three). A change opens the progress window described below.
 
 ## Active Protection (Advanced mode)
 
@@ -24,9 +24,11 @@ The first line shows its state, for example "Active Protection is working · che
 |---|---|
 | Level 1 | Minimal |
 | Level 2 | Basic |
-| Level 3 | Balanced (recommended) |
+| Level 3 | Balanced |
 | Level 4 | Strong |
 | Level 5 | Maximum |
+
+The list marks the level recommended for your router.
 
 **Applying a change**
 
@@ -34,7 +36,7 @@ The first line shows its state, for example "Active Protection is working · che
 2. A bar says "1 change not applied yet", with **Cancel** and **Apply**. **Apply** can be pressed once the router has checked the change.
 3. Press **Apply**. The window **Applying Active Protection** shows three steps:
    - "Saving the changes"
-   - "Restarting Active Protection — usually up to 3 minutes. The first start downloads the protection rules; this can take up to 10 minutes."
+   - "Restarting Active Protection — usually up to 3 minutes. The first start downloads the protection rules; this can take up to 12 minutes."
    - "Checking that it works"
 4. The window says "Your internet keeps working." and "You can close this page: it continues on the router."
 5. At the end it shows the result, for example "All changes are applied. Active Protection is working." Press **OK**.
@@ -97,6 +99,6 @@ While Active Protection is on, the router downloads the newest protection rules 
 - The scheduled job "[CalmWall] Protection rules update".
 - Blocking also turns off VLAN hardware filtering on the network ports.
 - Threat lists: one address list "[CalmWall] threat list: …" per list, and a firewall rule that stops your devices from connecting to those addresses.
-- A backup before every change.
+- A backup before every change you make on this page.
 
 As long as Active Protection was never turned on, CalmWall does not touch OPNsense's Intrusion Detection settings.

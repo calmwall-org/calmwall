@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -10,7 +11,9 @@ namespace OPNsense\CalmWall\Api;
 use OPNsense\CalmWall\Adapter\Backups;
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\CalmWall\Adapter\Facts;
+use OPNsense\CalmWall\Adapter\Stats;
 use OPNsense\CalmWall\Engine\Ip4;
+use OPNsense\CalmWall\Engine\MonitorCheck;
 use OPNsense\CalmWall\Engine\Preflight;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
@@ -39,7 +42,24 @@ class SettingsController extends ApiMutableModelControllerBase
 
     public function setAction()
     {
-        return $this->saveAndApply(fn() => $this->store(), fn($a) => ($a['result'] ?? '') === 'saved');
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed', 'result' => 'failed'];
+        }
+        $answer = $this->saveAndApply(fn() => $this->store(), fn($a) => ($a['result'] ?? '') === 'saved');
+        $ip = $this->request->getPost('settings')['gateway_monitor_ip'] ?? '';
+        if (is_string($ip) && $ip !== '' && ($answer['apply']['status'] ?? '') === 'ok') {
+            // no internet gateway: nothing to wait for
+            $name = Facts::wanGateway()['name'] ?? null;
+            $running = $name !== null && Stats::monitorRunning($name);
+            // a change made in OPNsense is known at once; only a start takes time
+            $end = time() + MonitorCheck::WAIT;
+            while ($name !== null && !$running && !isset($answer['apply']['rule_drift']['gw:monitor']) && time() < $end) {
+                sleep(1);
+                $running = Stats::monitorRunning($name);
+            }
+            $answer['apply']['monitor_problem'] = MonitorCheck::problem($answer['apply'], $running, $name !== null);
+        }
+        return $answer;
     }
 
     private function store(): array

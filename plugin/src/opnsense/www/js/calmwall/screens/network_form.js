@@ -732,7 +732,7 @@ export async function renderNew(el) {
 
     el.replaceChildren(
         h('a', { href: '#/networks', class: 'cw-back' }, t('← All networks')),
-        pageHeader(t('New network'), t('Choose a type, everything else is filled in. You can change any field.')),
+        pageHeader(t('New network'), t('Choose a type, everything else is filled in.')),
         ...(suggest.address_base ? [] : [notice('warn', t('No address plan is set yet. Enter the network address yourself.'))]),
         ...ui.sections, result, panel.el);
     check();

@@ -34,8 +34,8 @@ On such a router the setup offers only **Just look**.
 - **Health:** the checks about the router itself: internet, website names (DNS), the admin
   password, rules made by hand, what is open to the internet, updates and disk space. If
   intrusion detection is on in OPNsense but Suricata is not running, Health says so.
-  If the LAN uses IPv6, Health says that the DNS filter does not cover it: CalmWall filters IPv4
-  only in this version.
+  If the LAN uses IPv6, Health says so: CalmWall filters nothing in View only, and its DNS filter
+  covers IPv4 only once it manages the router.
 - **Events, Updates, Remove CalmWall, About.**
 
 The line "View only: CalmWall only shows what this router has. It changes nothing." is at the top
@@ -47,8 +47,8 @@ of every page. The menu says **Mode: View only**.
   alias, intrusion detection or login setting.
 - It switches nothing on or off. Buttons that would change the router, the Emergency stop
   included, are shown but disabled, with the line "View only: CalmWall changes nothing". On
-  Health, the button that turns IPv6 off is not shown, and **Open Router login** and
-  **Open Backups** can be pressed but open the Overview.
+  Health, the button that turns IPv6 off is not shown, and the password and backup lines have no
+  button: they name the place in OPNsense.
 - It does not restart Suricata or shorten its log.
 - It does not install OPNsense updates. The Updates page shows them; you install them in OPNsense.
 - It does not install its own updates at night. You can still update CalmWall yourself from the

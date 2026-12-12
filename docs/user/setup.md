@@ -15,7 +15,7 @@ Sometimes the wizard first shows one of these pages:
 
 ## The steps
 
-The top of the page shows "Step … of 8". **Back** keeps your answers.
+The top of the page shows "Step … of 8" (of 7 with **I know networking**, which skips the VLAN step). **Back** keeps your answers.
 
 1. **Let's make your home network safe.**  
    Tick "I understand that CalmWall will change my router's settings" and press **Start setup**.  
@@ -41,7 +41,7 @@ The top of the page shows "Step … of 8". **Back** keeps your answers.
 
 6. **How should CalmWall protect you?**
    - **Block ads and trackers**: on, level Light / Recommended / Strict.
-   - **Active Protection**: on, level Basic / Recommended / Maximum.
+   - **Active Protection**: on, level Minimal / Balanced / Maximum (levels 1, 3 and 5). The level that suits your router is marked "recommended for your router".
    - **Measure the connection quality**: ticked.
 
 7. **Ready to apply.**  

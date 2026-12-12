@@ -23,7 +23,7 @@ const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) =
 function open(title, plain = false) {
     closeApplying(); // this window takes over
     const step = (text) => h('li', { class: 'cw-progress-step' }, h('span', { class: 'cw-progress-mark', 'aria-hidden': 'true' }), h('span', null, text));
-    const steps = [step(t('Saving the changes')), step(t('Restarting Active Protection — usually up to 3 minutes. The first start downloads the protection rules; this can take up to 10 minutes.')), step(t('Checking that it works'))];
+    const steps = [step(t('Saving the changes')), step(t('Restarting Active Protection — usually up to 3 minutes. The first start downloads the protection rules; this can take up to 12 minutes.')), step(t('Checking that it works'))];
     const note = h('p', { class: 'cw-small cw-muted' }, t('You can close this page: it continues on the router.'));
     const status = h('p', { class: 'cw-small cw-muted', hidden: true });
     const result = h('div', { class: 'cw-progress-result', hidden: true });
@@ -141,10 +141,10 @@ export async function runJob(path, body, earlier = false) {
     return { ok: true };
 }
 
-/** Off / Stop / Pause / Restore / Resume queued while the engine is busy: "This will be done in a moment" until done */
+/** Off, Stop, Pause, Restore and Resume wait while another change is being applied */
 export async function followQueued(message) {
     const win = open(message, true);
-    win.say(t('This will be done in a moment.'));
+    win.say(t('This is done when the change being applied now has finished. That can take up to 10 minutes.'));
     const end = Date.now() + GIVE_UP;
     while (Date.now() < end) {
         await sleep(EVERY);

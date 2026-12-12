@@ -123,7 +123,7 @@ function everything(el, main, p, blocked) {
             el.querySelector('.cw-leave-main')?.prepend(notice('error', applied.message || t('The change could not be applied.')));
             return;
         }
-        await removeApp(main, [], at);
+        await removeApp(main, r.stays || [], at);
     });
     draw();
     return card({ class: 'cw-form-section cw-leave-everything' }, h('h2', null, t('Remove everything CalmWall made')),

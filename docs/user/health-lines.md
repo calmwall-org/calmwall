@@ -45,7 +45,7 @@ Only one of these four shows at a time: "DNS reaches the internet", "Website nam
 |---|---|---|---|---|
 | **DHCP gives out addresses in "…"** | The address service runs and has a range. The line shows the range. | Each run | Green | Nothing. |
 | **DHCP is not running for "…"** | The address service is stopped. New devices get no address. | Each run | Red | Start Dnsmasq in OPNsense: Services, Dnsmasq DNS & DHCP. |
-| **DHCP range of "…" is missing** | The range was removed in OPNsense. | Each run | Red | Press **Open the network** and apply it again. |
+| **DHCP range of "…" is missing** | The range was removed in OPNsense. | Each run | Red | Press **Repair**. |
 | **DHCP in "…" could not be checked** | The router did not answer the check. | Each run | Grey | Open Health again later. |
 | **CalmWall does not manage DHCP in "LAN"** | The LAN has no range that CalmWall can check. | Each run | Grey | Nothing. |
 
@@ -54,7 +54,7 @@ Only one of these four shows at a time: "DNS reaches the internet", "Website nam
 | Line | What it checks | How often | Colours | What to do |
 |---|---|---|---|---|
 | **The internet is blocked for all networks (emergency stop)** | The Emergency stop is on. | Each run | Red | Press **Restore internet** when you are ready. |
-| **The internet is not blocked in: …** | A stop or pause is on, but its blocking rule is missing in the named networks. | Each run | Red | Open the network and apply it again, or restore the internet and stop again. |
+| **The internet is not blocked in: …** | A stop or pause is on, but its blocking rule is missing in the named networks. | Each run | Red | Press **Repair**. If it is still missing, restore the internet and stop again. |
 | **Internet is paused for "…"** | You paused this network. | Each run | Amber | Press **Resume** when you are ready. |
 
 ## Networks and firewall rules
@@ -62,7 +62,7 @@ Only one of these four shows at a time: "DNS reaches the internet", "Website nam
 | Line | What it checks | How often | Colours | What to do |
 |---|---|---|---|---|
 | **Network "…" needs attention** | The last change of this network failed. The line shows the error. | Each run | Red | Press **Open the network**. |
-| **Network "…" was changed in OPNsense** | Its VLAN, interface or DHCP is not what CalmWall set. | Each run | Amber | Press **Open the network** and apply it again. |
+| **Network "…" was changed in OPNsense** | Its VLAN, interface or DHCP is not what CalmWall set. The line names each field and the value Repair sets back. If its interface was replaced in OPNsense, one Repair gives it an interface of its own and moves its rules there. | Each run | Amber | Press **Repair**. |
 | **Firewall rules are ready for … network** / **Firewall rules are ready for … networks** | A CalmWall update brought rules that are not applied yet. | Each run | Amber | Press **Open Firewall** and apply there. |
 | **CalmWall firewall rules need an update** | A newer CalmWall builds its rules in another way. | Each run | Amber | Press **Open Firewall** and apply there. |
 | **… CalmWall firewall rule was changed outside CalmWall** / **… CalmWall firewall rules were changed outside CalmWall** | A CalmWall rule was changed or deleted in OPNsense. The line names up to three. | Each run | Amber | Press **Repair**. |
@@ -128,7 +128,7 @@ The router fetches the lists every 6 hours (Spamhaus DROP once a day).
 | **Active Protection stopped and was switched to warnings only to keep your internet working** | It kept stopping (twice in 10 minutes, or three times in an hour). Threats are noticed, not blocked. | Every minute | Red | Press **Try blocking again**; it opens the Protection page. |
 | **Can't check Active Protection right now** | The check gave no result for 3 minutes. | Every minute | Amber | Wait. If it stays, restart the router. |
 | **Not working — CalmWall is restarting it** | Active Protection stopped. CalmWall starts it again. | Every minute | Red | Wait. If it stays, press **Open Protection**. |
-| **Not working — it keeps stopping. Open the Protection page.** | Restarting did not help. | Every minute | Red | Press **Open Protection**. |
+| **Not working — it keeps stopping, and CalmWall stopped restarting it.** | Restarting did not help. | Every minute | Red | Press **Open Protection**, then turn Active Protection off and on again. If it stops again, choose a lower level. |
 | **Protection rules will update tonight at …** / **Protection rules will update tonight** | The nightly rule update has not run yet. | Once a night | Grey | Nothing. |
 | **Protection rules last updated …** | When the protection rules were last updated. | Once a night | Green: in the last 3 days. Grey: the same, by your own scheduled job. Amber: not for 3 days or more. | Amber: check the internet connection; the line says what went wrong. |
 | **Protection rules not updated yet** | No rule update has worked yet. | Once a night | Amber: no update for 3 days or more, or the update failed. Grey: your own scheduled job has not run yet. | Amber: check the internet connection; the line says what went wrong. |

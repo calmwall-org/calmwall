@@ -85,7 +85,7 @@ In that case the Overview shows the same with **Undo update →**.
 
 ## Who may press what
 
-**Update through CalmWall** and **Undo update** need a user who is in the OPNsense group **admins**.
+**Update CalmWall**, **Update through CalmWall** and **Undo update** need a user who is in the OPNsense group **admins**.
 
 In View only the page shows the same cards ([Just look](just-look.md)).
 

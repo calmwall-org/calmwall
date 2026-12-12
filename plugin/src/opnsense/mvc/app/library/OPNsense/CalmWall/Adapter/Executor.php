@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -918,6 +919,14 @@ class Executor
     /** OPNsense's IDS "Apply" with a "suricata -T" pre-flight: on failure the old settings go back */
     private function idsApply(bool $enabled): void
     {
+        // the file first, so a failed write leaves the network ports alone; Off does not need it
+        if (!SuricataInclude::sync($enabled)) {
+            if ($enabled) {
+                $this->idsRestoreOld();
+                throw new \RuntimeException(Text::t('The Active Protection watchdog file %s could not be written, so nothing was changed.', SuricataInclude::FILE), self::UNTOUCHED);
+            }
+            $this->warnings[] = Text::t('The Active Protection watchdog file %s could not be removed.', SuricataInclude::FILE);
+        }
         if (!empty($this->idsChanged['offload'])) {
             $this->configd('interface settings configure');
         }

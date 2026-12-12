@@ -63,14 +63,14 @@ Three things stay as they are now:
 
 After an undo or a restore the window "Checking the change" opens.  
 The page checks by itself that your browser still reaches the router. You do not have to press anything.  
-If the check is slow, a **Keep changes** button appears.  
+If the check is slow, a **Try again now** button appears.  
 If the router is not reached within 2 minutes, it undoes the restore by itself.
 
 ## How many backups are kept
 
 | Kind | Kept |
 |---|---|
-| Automatic backups | The newest 30. |
+| Automatic backups | Up to the newest 30; fewer when all backups would use more than 100 MB. |
 | Backups from before an update | The newest 5. |
 | Manual backups | Until you delete them, at most 20. With 20, **Create backup** is grey. |
 

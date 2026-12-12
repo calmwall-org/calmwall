@@ -61,7 +61,7 @@ export function printCard({ host, user, seed }) {
         el('p', groups(seed), 'font-family: monospace; font-size: 1.25rem; letter-spacing: 0.05em; border: 1px solid #999; padding: 0.6rem'),
         el('p', t('Log in: in the password field, type the 6-digit code and then your password, with no space.')),
         el('p', t('No phone and no key: on the router console, log in as root, choose 3) Reset the root password and answer "y" to use the password alone.')),
-        el('p', t('Keep this card in a safe place. Anyone with this key and your password can log in.'), 'font-size: 0.85rem; color: #555'));
+        el('p', t('Keep this card in a safe place. Anyone with this key and your password can log in.'), 'font-size: 0.85rem; color: #566373'));
     w.print();
     return true;
 }

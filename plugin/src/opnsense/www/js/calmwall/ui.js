@@ -103,6 +103,15 @@ export function toggleRow(label, explanation, checked, { disabled, note, warning
         h('span', { class: 'cw-switch' }, input, h('span', { class: 'cw-switch-track', 'aria-hidden': 'true' })));
 }
 
+/**
+ * The three levels of Simple mode and the wizard, named as in Advanced; only the level
+ * recommended for this router is marked.
+ */
+export function idsChoices(recommendLevel) {
+    const mark = (level) => (level === Number(recommendLevel) ? ` (${t('recommended for your router')})` : '');
+    return [['basic', t('Minimal') + mark(1)], ['recommended', t('Balanced') + mark(3)], ['maximum', t('Maximum') + mark(5)]];
+}
+
 /** status of a network as a small dot + word (cards and rows) */
 export function stateDot(state) {
     const map = {

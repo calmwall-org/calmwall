@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -57,13 +58,14 @@ final class Health
         if (!empty($in['protection_gaps'])) {
             $c[] = self::check('stop:gaps', self::FAIL,
                 Text::t('The internet is not blocked in: %s', implode(', ', $in['protection_gaps'])),
-                Text::t('Emergency stop or Pause is on, but its rule is missing there. Open the network and press Apply, or restore the internet and stop again.'));
+                Text::t('Emergency stop or Pause is on, but its rule is missing there. Repair puts it back; you see what changes first. If it is still missing after that, restore the internet and stop again.'),
+                ['kind' => 'repair', 'label' => Text::t('Repair')]);
         }
         foreach ($networks as $uuid => $net) {
             if (!empty($net['paused'])) {
                 $c[] = self::check("paused:$uuid", self::WARN, Text::t('Internet is paused for "%s"', $net['name']),
                     Text::t('Devices there still reach the router and the networks they may reach.'),
-                    ['kind' => 'resume', 'label' => Text::t('Resume'), 'network' => $uuid]);
+                    ['kind' => 'resume', 'label' => Text::t('Resume'), 'network' => $uuid, 'name' => (string)$net['name']]);
             }
         }
 
@@ -143,7 +145,7 @@ final class Health
                     Text::t('New devices get no address. Start Dnsmasq in OPNsense: Services, Dnsmasq DNS & DHCP.'));
             } elseif ($range === null) {
                 $c[] = self::check("dhcp:$uuid", self::FAIL, Text::t('DHCP range of "%s" is missing', $net['name']),
-                    Text::t('Open the network and press Apply to create it again.'), self::open($uuid));
+                    Text::t('Repair creates it again; you see what changes first.'), ['kind' => 'repair', 'label' => Text::t('Repair')]);
             } elseif (empty($root)) {
                 $c[] = self::dhcpUnknown("dhcp:$uuid", (string)$net['name'], $range);
             } else {
@@ -159,13 +161,15 @@ final class Health
             $c[] = self::check("network:$uuid", self::FAIL, Text::t('Network "%s" needs attention', $net['name']),
                 (string)($net['state_message'] ?? ''), self::open($uuid));
         }
-        foreach ($in['network_drift'] ?? [] as $uuid) {
+        foreach ($in['network_drift'] ?? [] as $uuid => $what) {
             if (isset($networks[$uuid])) {
                 $c[] = self::check("changed:$uuid", self::WARN, Text::t('Network "%s" was changed in OPNsense', $networks[$uuid]['name']),
                     in_array($uuid, $in['network_lost'] ?? [], true)
-                        ? Text::t('Its interface was replaced in OPNsense, and its firewall rules now apply to the interface that took its place. Open it and press Apply: CalmWall gives the network an interface of its own and moves its rules there.')
-                        : Text::t('Its VLAN, interface or DHCP is not what CalmWall set. Open it and press Apply: CalmWall sets its own parts again and leaves anything that is not its own alone.'),
-                    self::open($uuid));
+                        ? Text::t('Its interface was replaced in OPNsense, and its firewall rules now apply to the interface that took its place. Repair gives the network an interface of its own and moves its rules there; you see what changes first.')
+                        : (!empty($what['complete'])
+                            ? Text::t('Repair sets back: %s. Anything that is not CalmWall\'s own stays; you see what changes first.', implode('; ', $what['parts']))
+                            : Text::t('Its VLAN, interface or DHCP is not what CalmWall set. Repair sets CalmWall\'s own parts again and leaves anything that is not its own alone.')),
+                    ['kind' => 'repair', 'label' => Text::t('Repair')]);
             }
         }
         if (!empty($upgrade)) {
@@ -583,8 +587,18 @@ final class Health
     public static function viewOnly(array $checks, ?bool $suricata): array
     {
         $keep = array_values(array_filter($checks, fn($x) => in_array($x['id'], self::VIEW_CHECKS, true) || str_starts_with($x['id'], 'disk:')));
-        // View only changes nothing: the IPv6 line stays text, with the place in OPNsense
-        $keep = array_map(fn($x) => $x['id'] === 'ipv6:lan' ? array_merge($x, ['action' => null]) : $x, $keep);
+        // View only filters nothing: the IPv6 line says so, and where to look in OPNsense
+        $keep = array_map(fn($x) => $x['id'] === 'ipv6:lan' ? array_merge($x, ['action' => null,
+            'detail' => Text::t('CalmWall filters nothing in View only. Its DNS filter, once CalmWall manages the router, covers IPv4 only.')]) : $x, $keep);
+        // View only has no Router login or Backups page: the place in OPNsense instead
+        $keep = array_map(fn($x) => match ($x['action']['url'] ?? '') {
+            '#/security' => array_merge($x, ['action' => null, 'detail' => $x['status'] === self::FAIL ? Text::t('Anyone who knows it can change your router.') : '',
+                'where' => Text::t('OPNsense: System › Access › Users')]),
+            '#/backups' => array_merge($x, ['action' => null, 'detail' => str_starts_with($x['id'], 'disk:')
+                ? Text::t('Old logs and backups take the space. Shorten how long OPNsense keeps logs (System, Settings, Logging).')
+                : Text::t('Free space on the router.')]),
+            default => $x,
+        }, $keep);
         if ($suricata === false) {
             $keep[] = self::check('ids:view', self::WARN, Text::t('Intrusion detection is on in OPNsense, but Suricata is not running'),
                 Text::t('CalmWall does not restart it in View only. Look at Services: Intrusion Detection in OPNsense.'));

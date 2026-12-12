@@ -24,7 +24,7 @@ function previewBody(intro, steps, time) {
             ? h('ul', { class: 'cw-consequences' }, steps.map((s) => h('li', null, s)))
             : h('p', { class: 'cw-muted' }, t('No CalmWall network or exception changes.')),
         h('p', { class: 'cw-muted cw-small' },
-            t('The whole router configuration of %s comes back, including changes made in OPNsense itself since then (for example rules added by hand or a changed password).', formatTime(time)),
+            t('The whole router configuration of %s comes back, including changes made in OPNsense itself since then (for example rules added by hand).', formatTime(time)),
             ' ', t('The emergency stop and paused networks stay as they are now.')));
 }
 
@@ -137,7 +137,7 @@ export async function render(el) {
     const last = data.last;
     drawList(false);
     el.replaceChildren(
-        pageHeader(t('Backups'), `${t('CalmWall makes a backup before every change. Restore one to go back to that moment.')} ${WHAT()}`,
+        pageHeader(t('Backups'), `${t('CalmWall makes a backup before every change of your networks and settings. Restore one to go back to that moment.')} ${WHAT()}`,
             button(t('Create backup'), { kind: 'primary', disabled: data.manual_left <= 0, onclick: () => createBackup(data.manual_left) })),
         card({ class: 'cw-form-section cw-last-change' },
             h('h2', null, t('Last change')),
@@ -153,6 +153,6 @@ export async function render(el) {
             more,
             h('p', { class: 'cw-muted cw-small' },
                 // the same size format as the other screens
-                t('Backups use %s. Free space: %s. The newest 30 automatic backups are kept; manual ones until you delete them.',
+                t('Backups use %s. Free space: %s. The newest 30 automatic backups and the newest 5 from updates are kept, counted apart; fewer automatic ones when all would use more than 100 MB; manual ones until you delete them.',
                     formatBytes(used), formatBytes(data.free)))));
 }

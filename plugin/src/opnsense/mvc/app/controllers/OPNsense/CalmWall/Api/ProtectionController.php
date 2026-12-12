@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 
@@ -145,7 +146,7 @@ class ProtectionController extends ApiControllerBase
         }
         if (($result['status'] ?? '') === 'queued') {
             // the engine is busy: the runner on the router does it as soon as it is free
-            $result['message'] = Text::t('This will be done in a moment.');
+            $result['message'] = Text::t('This is done when the change being applied now has finished. That can take up to 10 minutes.');
         } elseif (!empty($result['not_covered'])) {
             $result['message'] = $notCovered(implode(', ', $result['not_covered']));
             (new Events())->add('protection.not_covered', 'error', 'CalmWall', $result['message']);

@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Copyright (C) 2026 calmwall-org. All rights reserved.
+ * Copyright (C) 2026 calmwall-org
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
 namespace OPNsense\CalmWall\Engine;
@@ -45,7 +46,7 @@ final class Planner
         $errors = [];
         $linked = $networks;
         $networks = self::ownInterfaces($networks, $facts);
-        // an applied network that lost its interface keeps its rules untouched; Save and apply moves them
+        // a network that lost its interface keeps its rules until it gets an interface of its own again
         $lost = array_keys(array_filter($networks, fn($n, $uuid) => ($n['state'] ?? '') === 'applied'
             && ($n['interface'] ?? '') !== ($linked[$uuid]['interface'] ?? ''), ARRAY_FILTER_USE_BOTH));
 
@@ -75,9 +76,12 @@ final class Planner
             }
             $netActions = self::planSave($uuid, $net, $settings, $facts, $slugs[$uuid] ?? '');
             if (($net['state'] ?? '') === 'applied') {
-                // changed outside CalmWall: report, do not touch
+                // changed outside CalmWall: only reported; Repair puts it back
                 if (!empty($netActions)) {
                     $drift[$uuid] = $netActions;
+                    if ($repair) {
+                        $actions = array_merge($actions, $netActions);
+                    }
                 }
                 continue;
             }
@@ -88,7 +92,7 @@ final class Planner
 
         [$orphansFirst, $orphansLast] = self::planOrphans($settings, $networks, $facts, $errors);
         [$rulesFirst, $rulesLast, $ruleDrift, $uncovered] = self::planRules($settings, $networks, $facts,
-            $errors + array_fill_keys($lost, []), $repair);
+            $errors + ($repair ? [] : array_fill_keys($lost, [])), $repair);
         // rules of deleted networks go before their interfaces disappear, new rules after they exist;
         // threat protection goes after everything else
         [$idsActions, $idsDrift] = self::planIds($settings, $networks, $facts, $repair);
