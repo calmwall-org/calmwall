@@ -7,14 +7,12 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/** Suricata alerts in plain words. Pure, unit-tested. */
+/** Suricata alerts in plain words; pure, unit-tested */
 final class IdsAlertRules
 {
     /**
      * EVE alert rows -> ['time', 'sid', 'signature', 'category', 'severity', 'blocked', 'device', 'network', 'remote']
-     * The device is the side inside a home network (home-side inspection names it); otherwise "this router".
-     * @param array $networks subnet => network name
-     * @param array $names ip => device name (Adapter\DeviceNames)
+     * the device is the side inside a home network (home-side inspection names it); otherwise "this router"
      */
     public static function plain(array $rows, array $networks, array $names = []): array
     {
@@ -78,9 +76,8 @@ final class IdsAlertRules
     }
 
     /**
-     * Repeats grouped: one row per signature and device per day, newest first,
-     * with the count and the last time, so a flood of one alert cannot hide a second threat.
-     * @param array $alerts plain() rows, oldest first
+     * repeats grouped: one row per signature and device per day, newest first,
+     * with the count and the last time, so a flood of one alert cannot hide a second threat
      */
     public static function group(array $alerts, int $limit = 20): array
     {

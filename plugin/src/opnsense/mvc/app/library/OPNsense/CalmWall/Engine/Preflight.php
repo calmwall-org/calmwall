@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Pre-flight checks for one network. Pure: OPNsense comes in through $facts (shape: Planner).
- * Returns [field => message]; "__global" for problems that belong to no single field.
+ * Pre-flight checks for one network; pure: OPNsense comes in through $facts (shape: Planner);
+ * returns [field => message]; "__global" for problems that belong to no single field
  */
 final class Preflight
 {
@@ -17,8 +17,8 @@ final class Preflight
     public const MAX_LEASE = 31536000;
 
     /**
-     * The LAN moves with no confirm window, so only when the router's page will open on the new address.
-     * $webgui: ['antilockout' => bool, 'interfaces' => [keys the page listens on; empty = all]].
+     * the LAN moves with no confirm window, so only when the router's page will open on the new address;
+     * $webgui: ['antilockout' => bool, 'interfaces' => [keys the page listens on; empty = all]]
      */
     public static function moveGui(string $key, array $webgui): ?string
     {
@@ -41,8 +41,8 @@ final class Preflight
     }
 
     /**
-     * The home port carries the LAN and every CalmWall VLAN: a physical port of the inside, never the
-     * internet side, a VLAN or the interface of a CalmWall network.
+     * the home port carries the LAN and every CalmWall VLAN: a physical port of the inside, never the
+     * internet side, a VLAN or the interface of a CalmWall network
      */
     public static function trunkProblem(string $trunk, array $facts, array $networks): ?string
     {
@@ -309,9 +309,6 @@ final class Preflight
         return [];
     }
 
-    /**
-     * @param string|null $callerIp address the current API request comes from
-     */
     public static function forDelete(string $uuid, array $networks, array $settings, array $facts, ?string $callerIp): array
     {
         $errors = [];

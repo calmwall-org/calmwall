@@ -1,6 +1,6 @@
 /*
- * Theme: Light / Dark / System (default System = prefers-color-scheme), remembered per browser.
- * app.volt applies the saved choice before the first paint; this module switches it.
+ * theme: Light / Dark / System (default System = prefers-color-scheme), remembered per browser;
+ * app.volt applies the saved choice before the first paint; this module switches it
  */
 const KEY = 'calmwall.theme';
 export const THEMES = ['system', 'light', 'dark'];
@@ -31,7 +31,7 @@ export function setTheme(theme) {
     }
 }
 
-/** System -> Light -> Dark -> System */
+/** system -> Light -> Dark -> System */
 export function nextTheme(theme) {
     return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
 }

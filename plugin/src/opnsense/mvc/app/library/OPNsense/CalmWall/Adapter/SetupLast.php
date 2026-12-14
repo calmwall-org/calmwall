@@ -12,8 +12,8 @@ use OPNsense\CalmWall\CalmWall;
 use OPNsense\Core\Config;
 
 /**
- * The wizard's answers outside config.xml, so after a rollback of the first setup the person tries
- * again with the same answers and address plan.
+ * the wizard's answers outside config.xml, so a retry after a rollback of the first setup starts
+ * with the same answers and address plan
  */
 final class SetupLast
 {

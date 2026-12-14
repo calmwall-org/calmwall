@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The nightly rule update's cron job. Pure. A per-router random time keeps routers from all
- * downloading at the same minute; it avoids the full hour and CalmWall's other night jobs.
+ * the nightly rule update's cron job; pure; a per-router random time keeps routers from all
+ * downloading at the same minute; it avoids the full hour and CalmWall's other night jobs
  */
 final class IdsRules
 {
@@ -24,8 +24,8 @@ final class IdsRules
         'minutes' => '0', 'hours' => '0', 'days' => '*', 'months' => '*', 'weekdays' => '*', 'enabled' => '0', 'parameters' => ''];
 
     /**
-     * Every allowed [hour, minute], without the hour of the night install ($updateHour) and of the
-     * DNS list update ($updateHour + 2).
+     * every allowed [hour, minute], without the hour of the night install ($updateHour) and of the
+     * DNS list update ($updateHour + 2)
      */
     public static function slots(int $updateHour): array
     {
@@ -71,9 +71,8 @@ final class IdsRules
     }
 
     /**
-     * $files stands in for $last when the person runs their own job, which does not report. Green
-     * only after a real update; old means older than STALE_DAYS and than the last turn-on.
-     * @return array{status: string, title: string, detail: string}|null
+     * $files stands in for $last when the user runs their own job, which does not report; green
+     * only after a real update; old means older than STALE_DAYS and than the last turn-on
      */
     public static function health(bool $on, bool $ours, array $last, int $files, int $now, string $at = ''): ?array
     {

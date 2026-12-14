@@ -9,7 +9,7 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * "Check everything": one list of checks, each ok / warn / fail / info with one plain line of what
- * to do; the Overview traffic light sums it up. Pure: Adapter\HealthFacts collects the inputs.
+ * to do; the Overview traffic light sums it up; pure: Adapter\HealthFacts collects the inputs
  */
 final class Health
 {
@@ -114,8 +114,8 @@ final class Health
             }
         }
 
-        // DHCP: the LAN first, in the same order as the other screens. Its
-        // Dnsmasq IPv4 range when it has one; no line when the LAN gets its addresses some other way.
+        // DHCP: the LAN first, in the same order as the other screens; its
+        // Dnsmasq IPv4 range when it has one; no line when the LAN gets its addresses some other way
         $lanRange = null;
         foreach ($in['ranges'] ?? [] as $r) {
             if (($r['interface'] ?? '') === 'lan' && strpos((string)($r['start'] ?? ''), '.') !== false) {
@@ -179,8 +179,8 @@ final class Health
                 self::firewallLink());
         }
         if (empty($pending) && ($in['fw_changes'] ?? 0) > 0 && ($in['settings']['setup_state'] ?? 'done') === 'done') {
-            // e.g. after a CalmWall update that changes the rules: never applied by the install itself.
-            // Before the first setup there is nothing to update: the setup's apply builds everything.
+            // e.g. after a CalmWall update that changes the rules: never applied by the install itself;
+            // Before the first setup there is nothing to update: the setup's apply builds everything
             $c[] = self::check('rules:update', self::WARN, Text::t('CalmWall firewall rules need an update'),
                 Text::t('A newer CalmWall changed how the rules are built. Apply them on the Firewall page to bring them up to date.'),
                 self::firewallLink());
@@ -298,7 +298,8 @@ final class Health
 
         // threat lists: fresh, or why not; "off" is a choice (info)
         if (isset($root['threat_tables']) && array_key_exists('threat_lists_off', $in['settings'] ?? [])) {
-            $lists = Threats::status($in['settings'], $root['threat_tables'], time(), !empty($in['force_dns_any']));
+            $lists = Threats::status($in['settings'], $root['threat_tables'], time(), !empty($in['force_dns_any']),
+                Threats::refreshing($root['threat_refresh'] ?? null, $root['threat_tables'], time(), $in['settings']));
             $used = array_values(array_filter($lists, fn($l) => !in_array($l['state'], ['off', 'unused'], true)));
             $link = ['kind' => 'link', 'label' => Text::t('Open Protection'), 'url' => '#/protection'];
             if ($used === []) {
@@ -309,6 +310,7 @@ final class Health
                 foreach ($bad as $l) {
                     $c[] = match ($l['state']) {
                         'loading' => self::check('threats:' . $l['id'], self::INFO, Text::t('Threat list "%s" is loading', $l['name']), $l['line'], $link),
+                        'updating' => self::check('threats:' . $l['id'], self::INFO, Text::t('Threat list "%s" is updating', $l['name']), $l['line'], $link),
                         'empty' => self::check('threats:' . $l['id'], self::WARN, Text::t('Threat list "%s" is not up to date', $l['name']), $l['line'], $link),
                         default => self::check('threats:' . $l['id'], self::WARN, Text::t('Threat list "%s" is not up to date', $l['name']),
                             $l['line'] . ' ' . Text::t('Check that the router reaches the internet.'), $link),
@@ -354,7 +356,7 @@ final class Health
             $c[] = self::check('ids:rules', $rules['status'], $rules['title'], $rules['detail']);
         }
 
-        // the person's own Monit restarts Suricata: CalmWall's Off would not hold
+        // the user's own Monit restarts Suricata: CalmWall's Off would not hold
         if (!empty($in['monit_suricata'])) {
             $c[] = self::check('ids:monit', self::WARN, Text::t('Your own Monit check restarts Suricata'),
                 Text::t('Monit service "%s" starts Suricata again when it stops, also after you turn Active Protection off in CalmWall. Turn that check off in OPNsense (Services: Monit) and let CalmWall watch Active Protection.',
@@ -517,8 +519,8 @@ final class Health
             }
         }
 
-        // rules added by hand, in calm words. OPNsense's
-        // automatic rules are never in this list (Facts). Info: never part of the traffic light.
+        // rules added by hand, in calm words; OPNsense's
+        // automatic rules are never in this list (Facts); info: never part of the traffic light
         $manual = $in['manual_rules'] ?? [];
         if (!empty($manual)) {
             $check = self::check('manual_rules', self::INFO,
@@ -580,10 +582,6 @@ final class Health
     private const VIEW_CHECKS = ['internet', 'dns', 'dns:upstream', 'dns:lan', 'dns:dnssec', 'password', 'manual_rules', 'rules:by_hand', 'wan_open',
         'updates:check', 'updates:security', 'updates:verified', 'updates:calmwall_server', 'calmwall:version', 'disk', 'background', 'ipv6:lan'];
 
-    /**
-     * @param ?bool $suricata null = OPNsense's intrusion detection is off; else whether Suricata runs.
-     *   CalmWall does not restart it in View only, it only says so.
-     */
     public static function viewOnly(array $checks, ?bool $suricata): array
     {
         $keep = array_values(array_filter($checks, fn($x) => in_array($x['id'], self::VIEW_CHECKS, true) || str_starts_with($x['id'], 'disk:')));
@@ -607,8 +605,8 @@ final class Health
     }
 
     /**
-     * A network counts when it is applied and no warning or problem line names it; a line about
-     * every network leaves none. The LAN counts when its DHCP line was checked and is fine.
+     * a network counts when it is applied and no warning or problem line names it; a line about
+     * every network leaves none; the LAN counts when its DHCP line was checked and is fine
      */
     public static function asIntended(array $checks, array $networks): int
     {
@@ -752,9 +750,8 @@ final class Health
     }
 
     /**
-     * Without the gateway monitor WAN bytes alone prove nothing (a modem in front answers too):
-     * green only when this request's names check passed and traffic passed in the last minutes.
-     * @param array $gw HealthFacts::internet(): the monitor's answer, or measured false with traffic
+     * without the gateway monitor WAN bytes alone prove nothing (a modem in front answers too):
+     * green only when this request's names check passed and traffic passed in the last minutes
      */
     public static function internet(array $gw, array $checks): array
     {
@@ -767,7 +764,7 @@ final class Health
         if ($failing !== []) {
             return ['ok' => null, 'warn' => true, 'title' => Text::t('Website names do not work'), 'detail' => $failing[0]['detail'], 'dns_fix' => true] + $off;
         }
-        // names work: the upstream line passed. With DNSSEC on it passes only for a checked answer, so
+        // names work: the upstream line passed; with DNSSEC on it passes only for a checked answer, so
         // a box in front that answers every question itself does not count
         $names = array_filter($checks, fn($x) => $x['id'] === 'dns:upstream' && $x['status'] === self::OK) !== [];
         if ($names && !empty($gw['traffic'])) {
@@ -804,9 +801,8 @@ final class Health
     }
 
     /**
-     * The gateway monitor is off: traffic passed through the internet connection in both
-     * directions recently, more than a DHCP renewal or a blocked scan makes.
-     * @param ?float $down, $up bytes in the last minutes (null: not recorded)
+     * the gateway monitor is off: traffic passed through the internet connection in both
+     * directions recently, more than a DHCP renewal or a blocked scan makes
      */
     public static function wanEvidence(?float $down, ?float $up): bool
     {
@@ -814,9 +810,8 @@ final class Health
     }
 
     /**
-     * Firewall rules and port forwards that let connections in on an internet port, in plain words.
-     * A rule without an interface (floating, all interfaces) counts too.
-     * @param array $inbound [['kind' => rule|forward, 'name', 'interfaces' => [...]]] (Adapter\Facts)
+     * Firewall rules and port forwards that let connections in on an internet port, in plain words;
+     * a rule without an interface (floating, all interfaces) counts too
      */
     public static function openToInternet(array $inbound, array $facts): array
     {
@@ -838,9 +833,8 @@ final class Health
     }
 
     /**
-     * Pass rules made by hand on an inside interface (or a group with one, or every interface) are
-     * evaluated with CalmWall's and may pass what CalmWall blocks.
-     * @param array $manualPass [['name', 'interfaces' => [...]]] (Adapter\Facts)
+     * pass rules made by hand on an inside interface (or a group with one, or every interface) are
+     * evaluated with CalmWall's and may pass what CalmWall blocks
      */
     public static function insideByHand(array $manualPass, array $facts): array
     {

@@ -8,19 +8,14 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * A router set up by hand before CalmWall is only looked at (View only). Internet-side rules alone
- * do not count: CalmWall never changes them and Health lists them anyway.
+ * a router set up by hand before CalmWall is only looked at (View only); internet-side rules alone
+ * do not count: CalmWall never changes them and Health lists them anyway
  */
 final class Existing
 {
     /** devices of interfaces that are not a network of the home (loopback, VPN and pf devices) */
     public const NOT_A_NETWORK = '/^(lo|enc|pflog|pfsync|ovpn|wg|tun|tailscale)\d*/';
 
-    /**
-     * @param array $facts Adapter\Facts::collect()
-     * @param bool $calmWall CalmWall already set something up here (links, or a first setup's answers)
-     * @return array ['found' => [plain lines], 'dhcp' => dnsmasq|isc|kea]; no lines = a fresh router
-     */
     public static function found(array $facts, bool $calmWall): array
     {
         $dhcp = (string)($facts['other']['dhcp'] ?? 'dnsmasq');

@@ -1,6 +1,6 @@
 /*
- * An apply or stop whose rules are in place but whose open connections did not all end answers
- * "partial": it was applied, and a warning says what is left, with "End open connections again".
+ * an apply or stop whose rules are in place but whose open connections did not all end answers
+ * "partial": it was applied, and a warning says what is left, with "End open connections again"
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

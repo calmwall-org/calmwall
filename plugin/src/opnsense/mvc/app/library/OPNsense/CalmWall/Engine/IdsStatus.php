@@ -9,17 +9,13 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * "Verified working" status of Active Protection: from the watchdog's last
- * check, shown on the Protection page, the Overview card and the Simple mode. Pure.
+ * check, shown on the Protection page, the Overview card and the Simple mode; pure
  */
 final class IdsStatus
 {
     /** a check older than this means the watchdog itself is not running */
     public const STALE = 180;
 
-    /**
-     * @param array $watch IdsWatch::facts(): result, checked
-     * @return array ['state', 'tone' (green|blue|amber|red|grey), 'line', 'detail' (= line, kept for API clients), 'checked_at']
-     */
     public static function view(array $s, array $watch, int $now): array
     {
         $checked = (int)($watch['checked'] ?? 0);

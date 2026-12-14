@@ -50,7 +50,7 @@ class HealthFacts
             'lan_ipv6' => $facts['interfaces'][$trunk]['ipv6'] ?? '',
             'lan_descr' => (string)($facts['interfaces'][$trunk]['descr'] ?? ''),
             'not_ours' => Planner::notOurs($networks, $facts),
-            // only CalmWall's own job records its runs; a person's job is judged by file times
+            // only CalmWall's own job records its runs; a user's job is judged by file times
             'rules_ours' => ($facts['ids']['update_cron'] ?? '') !== '' && ($facts['ids']['update_cron'] ?? '') === ($facts['managed']['ids:cron']['ref'] ?? null),
             'rules_at' => self::jobTime($facts['ids']['crons'][$facts['managed']['ids:cron']['ref'] ?? ''] ?? null),
             'settings' => $mdl->settingsArray(),

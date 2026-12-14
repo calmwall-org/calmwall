@@ -8,12 +8,12 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Leaving CalmWall: what blocks the removal, what stays active, and the desired state without
- * anything CalmWall made (the Planner turns it into the delete list). Pure.
+ * leaving CalmWall: what blocks the removal, what stays active, and the desired state without
+ * anything CalmWall made (the Planner turns it into the delete list); pure
  */
 final class Leave
 {
-    /** what the person types before everything CalmWall made is deleted */
+    /** what the user types before everything CalmWall made is deleted */
     public const WORD = 'remove';
     /** the package goes only this soon after the removal was started on the page */
     public const RUN_VALID = 600;
@@ -24,8 +24,8 @@ final class Leave
     }
 
     /**
-     * Whether the package may go now (null) or why not. $run: what leave/run recorded (mode, time,
-     * confirm = a change waits for its confirm window); $last: how the last confirm window ended.
+     * whether the package may go now (null) or why not. $run: what leave/run recorded (mode, time,
+     * confirm = a change waits for its confirm window); $last: how the last confirm window ended
      */
     public static function mayRemove(?array $run, ?array $last, int $now): ?string
     {
@@ -73,7 +73,7 @@ final class Leave
         return $out;
     }
 
-    /** what blocks access now and stays after the removal unless the person lifts it */
+    /** what blocks access now and stays after the removal unless the user lifts it */
     public static function traps(array $settings, array $networks): array
     {
         $paused = [];
@@ -86,9 +86,8 @@ final class Leave
     }
 
     /**
-     * The DNS upstream stays, as going back can break names; the Emergency stop stays unless lifted
-     * on purpose, as lifting opens access.
-     * @return array{0: array, 1: array} settings, networks
+     * the DNS upstream stays, as going back can break names; the Emergency stop stays unless lifted
+     * on purpose, as lifting opens access
      */
     public static function nothing(array $settings, array $networks, bool $lift): array
     {
@@ -106,9 +105,8 @@ final class Leave
     }
 
     /**
-     * The preview of "remove everything": one line per network and per kind of object, from the
-     * planned actions. A pre-flight error is a reason to refuse, never a silent skip.
-     * @return array{lines: string[], errors: string[]}
+     * the preview of "remove everything": one line per network and per kind of object, from the
+     * planned actions; a pre-flight error is a reason to refuse, never a silent skip
      */
     public static function preview(array $plan, array $networks): array
     {
@@ -142,8 +140,8 @@ final class Leave
     }
 
     /**
-     * What "run" must find again: the same actions as the preview showed. Volatile parts (the
-     * order of equal steps aside) are left out, so a preview a minute old still counts.
+     * what "run" must find again: the same actions as the preview showed; volatile parts (the
+     * order of equal steps aside) are left out, so a preview a minute old still counts
      */
     public static function digest(array $plan): string
     {

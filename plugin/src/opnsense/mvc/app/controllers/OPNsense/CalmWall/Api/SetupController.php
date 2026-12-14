@@ -17,7 +17,6 @@ use OPNsense\CalmWall\Adapter\Snapshots;
 use OPNsense\CalmWall\Adapter\WizardLease;
 use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\Dns;
-use OPNsense\CalmWall\Engine\Existing;
 use OPNsense\CalmWall\Engine\Hardware;
 use OPNsense\CalmWall\Engine\Ids;
 use OPNsense\CalmWall\Engine\Ip4;
@@ -28,7 +27,7 @@ use OPNsense\CalmWall\Engine\Templates;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
-/** Setup wizard (its answers: Engine\Setup) and the Simple / Advanced modes. */
+/** setup wizard (its answers: Engine\Setup) and the Simple / Advanced modes */
 class SetupController extends ApiControllerBase
 {
     use ReadOnlyGuard;
@@ -68,14 +67,14 @@ class SetupController extends ApiControllerBase
             'status' => 'ok',
             'setup_state' => $s['setup_state'],
             // a router set up by hand: CalmWall only looks at it (View only)
-            'existing' => self::existing($mdl, $facts),
+            'existing' => Facts::existing($mdl, $facts),
             // running from the install stick: a setup there would be gone with the next restart
             'live' => Media::live(),
             'fresh' => $s['setup_state'] !== 'done',
             // an OPNsense that cannot set an interface's address: the wizard asks for the update first
             'opnsense_too_old' => !Executor::interfaceApi(),
             'opnsense_version' => Snapshots::opnsenseVersion(),
-            // the LAN on the internet side's addresses: it moves, whatever the person chooses
+            // the LAN on the internet side's addresses: it moves, whatever the user chooses
             'lan_forced' => ($f = Setup::lanMove(true, 'keep', $lan, $wan, $base)) !== null && $f['reason'] === 'conflict',
             'ui_mode' => $s['ui_mode'],
             'ports' => $ports,
@@ -179,7 +178,7 @@ class SetupController extends ApiControllerBase
         if (!$this->request->isPost()) {
             return ['status' => 'failed'];
         }
-        if (self::existing(new CalmWall(), Facts::collect())['found'] !== []) {
+        if (Facts::existing(new CalmWall(), Facts::collect())['found'] !== []) {
             return ['status' => 'failed', 'message' => self::byHandText()];
         }
         if (Media::live()) {
@@ -244,7 +243,7 @@ class SetupController extends ApiControllerBase
         Config::getInstance()->lock();
         try {
             $mdl = new CalmWall();
-            if ((string)$mdl->settings->setup_state === 'done' || self::existing($mdl, Facts::collect())['found'] === []) {
+            if ((string)$mdl->settings->setup_state === 'done' || Facts::existing($mdl, Facts::collect())['found'] === []) {
                 return ['status' => 'failed', 'message' => Text::t('CalmWall set up this router, so it manages it.')];
             }
             $mdl->settings->mode = 'view';
@@ -253,15 +252,8 @@ class SetupController extends ApiControllerBase
         } finally {
             Config::getInstance()->unlock();
         }
+        \OPNsense\CalmWall\Adapter\Landing::clear();
         return ['status' => 'ok', 'mode' => 'view'];
-    }
-
-    /** what this router has that CalmWall did not make, while CalmWall has not set anything up here */
-    private static function existing(CalmWall $mdl, array $facts): array
-    {
-        $calmWall = (string)$mdl->settings->setup_state === 'done' || $mdl->managedArray() !== []
-            || (string)$mdl->settings->setup_answers !== '' || is_file(\OPNsense\CalmWall\Adapter\SetupLast::FILE);
-        return Existing::found($facts, $calmWall);
     }
 
     private static function installFirstText(): string
@@ -286,7 +278,7 @@ class SetupController extends ApiControllerBase
             return ['status' => 'failed'];
         }
         $start = (string)$this->request->getPost('action') === 'start';
-        if ($start && self::existing(new CalmWall(), Facts::collect())['found'] !== []) {
+        if ($start && Facts::existing(new CalmWall(), Facts::collect())['found'] !== []) {
             return ['status' => 'failed', 'message' => self::byHandText()];
         }
         if ($start && Media::live()) {

@@ -11,8 +11,8 @@ use OPNsense\CalmWall\Engine\Dns;
 use OPNsense\Core\Backend;
 
 /**
- * A real lookup through a DNS mode before CalmWall chooses it, run as root with a throwaway
- * libunbound config so nothing running changes; only the root's and a TLD's DNSSEC matter.
+ * a real lookup through a DNS mode before CalmWall chooses it, run as root with a throwaway
+ * libunbound config so nothing running changes; only the root's and a TLD's DNSSEC matter
  */
 final class DnsTest
 {
@@ -101,8 +101,8 @@ final class DnsTest
     }
 
     /**
-     * The first mode of Dns::ORDER that works ['chosen' => mode|null, 'line' => sentence]. A result
-     * younger than $maxAge seconds is reused (the wizard's preview and save ask the same question).
+     * the first mode of Dns::ORDER that works ['chosen' => mode|null, 'line' => sentence]. A result
+     * younger than $maxAge seconds is reused (the wizard's preview and save ask the same question)
      */
     public static function find(array $settings, int $maxAge = 0): array
     {

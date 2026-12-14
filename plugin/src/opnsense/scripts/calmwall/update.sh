@@ -1,8 +1,7 @@
 #!/bin/sh
 
 # CalmWall update worker, run through OPNsense's firmware launcher: it holds the firmware lock and
-# writes OPNsense's progress log, so no second update can start. "updates.php finish" runs after
-# the package step, in the installed version.
+# writes the progress log the Updates page follows; "updates.php finish" then runs in the installed version
 
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
 umask 022

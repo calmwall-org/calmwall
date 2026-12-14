@@ -5,9 +5,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-/**
- * OPNsense plugin hooks of CalmWall.
- */
+/** OPNsense plugin hooks of CalmWall */
 
 /** watch_check is the confirm window's backstop: it rolls back a change whose watcher is gone */
 function calmwall_cron()

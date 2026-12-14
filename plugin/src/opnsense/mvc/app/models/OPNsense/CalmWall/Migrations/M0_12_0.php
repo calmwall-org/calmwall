@@ -12,7 +12,7 @@ use OPNsense\Core\Config;
 
 /**
  * 0.12.0: only a fresh install gets the DNS over TLS default; an existing CalmWall without a stored
- * upstream keeps recursive, the default it had.
+ * upstream keeps recursive, the default it had
  */
 class M0_12_0 extends BaseModelMigration
 {

@@ -1,11 +1,11 @@
 /*
- * Live internet traffic on the Overview: readings of the router's byte counters (overview/live)
- * become rates. Pure functions, no imports (unit-tested in Node).
+ * live internet traffic on the Overview: readings of the router's byte counters (overview/live)
+ * become rates; pure functions, no imports (unit-tested in Node)
  */
 
-/** one reading every 2 seconds, 31 points: the last minute */
-export const EVERY = 2000;
-export const POINTS = 31;
+/** one reading every second, 61 points: the last minute */
+export const EVERY = 1000;
+export const POINTS = 61;
 /** a longer pause between two readings (hidden tab, busy router) is a gap, not an average */
 export const MAX_GAP = 10000;
 /** above 100 Gbit/s the counters were reset or replaced, not measured */
@@ -13,8 +13,8 @@ const LIMIT = 12.5e9;
 const BACKOFF_MAX = 30000;
 
 /**
- * Bytes per second between two readings {time (ms), rx, tx}: [received, sent], or null when there
- * is no honest number (first reading, a gap, a counter that went back or jumped).
+ * bytes per second between two readings {time (ms), rx, tx}: [received, sent], or null when there
+ * is no honest number (first reading, a gap, a counter that went back or jumped)
  */
 export function rate(prev, cur) {
     if (!prev || !cur) {
@@ -33,8 +33,8 @@ export function start() {
 }
 
 /**
- * The next state after one overview/live answer. points: [time (s), download, upload], null for a
- * gap; networks: uuid or "lan" -> bytes per second in both directions.
+ * the next state after one overview/live answer. points: [time (s), download, upload], null for a
+ * gap; networks: uuid or "lan" -> bytes per second in both directions
  */
 export function step(state, r) {
     const at = (time, c) => (Array.isArray(c) ? { time, rx: c[0], tx: c[1] } : null);

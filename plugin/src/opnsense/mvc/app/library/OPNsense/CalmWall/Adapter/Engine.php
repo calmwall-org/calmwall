@@ -19,7 +19,7 @@ use OPNsense\CalmWall\Engine\States;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
-/** Entry point of scripts/calmwall/apply.php, root via configd */
+/** entry point of scripts/calmwall/apply.php, root via configd */
 class Engine
 {
     /** confirm-window tests need a real lockout, which pre-flight refuses; root-only, test builds only */
@@ -70,9 +70,6 @@ class Engine
         return null;
     }
 
-    /**
-     * @param bool $repair also replace CalmWall rules changed or deleted outside CalmWall
-     */
     public function apply(?string $callerIp = null, bool $repair = false, string $source = ''): array
     {
         if (($no = self::refusal()) !== null) {
@@ -183,7 +180,7 @@ class Engine
 
     /**
      * Emergency stop / pause: only their rules, never other unapplied changes; never "ok" while a
-     * network is not covered.
+     * network is not covered
      */
     public function applyProtection(?string $callerIp = null): array
     {
@@ -300,8 +297,8 @@ class Engine
     }
 
     /**
-     * Threat protection only, no confirm window. $force restarts Suricata with nothing to change (a
-     * restored backup); $repair also replaces IDS objects changed outside CalmWall.
+     * threat protection only, no confirm window. $force restarts Suricata with nothing to change (a
+     * restored backup); $repair also replaces IDS objects changed outside CalmWall
      */
     public function applyIds(bool $force = false, bool $repair = false): array
     {
@@ -353,7 +350,6 @@ class Engine
         }
     }
 
-    /** @return array uuid => message */
     private function markErrors(array $errors): array
     {
         $out = [];

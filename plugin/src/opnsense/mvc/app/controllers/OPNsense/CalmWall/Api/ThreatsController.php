@@ -10,6 +10,7 @@ namespace OPNsense\CalmWall\Api;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\CalmWall\Adapter\Backups;
 use OPNsense\CalmWall\Adapter\Facts;
+use OPNsense\CalmWall\Adapter\Login;
 use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\Planner;
 use OPNsense\CalmWall\Engine\Text;
@@ -17,7 +18,7 @@ use OPNsense\CalmWall\Engine\Threats;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** Protection & DNS page: threat lists. */
+/** Protection & DNS page: threat lists */
 class ThreatsController extends ApiControllerBase
 {
     use ApplyAfterSave;
@@ -28,13 +29,49 @@ class ThreatsController extends ApiControllerBase
     {
         $mdl = new CalmWall();
         $s = $mdl->settingsArray();
-        $tables = json_decode(trim((string)(new Backend())->configdRun('calmwall threat_tables', false, 30)), true);
+        $out = json_decode(trim((string)(new Backend())->configdRun('calmwall threat_tables', false, 30)), true);
+        $tables = is_array($out['tables'] ?? null) ? $out['tables'] : [];
+        $refreshing = Threats::refreshing(is_array($out['refresh'] ?? null) ? $out['refresh'] : null, $tables, time(), $s);
         $forceDns = !empty(array_filter($mdl->networksArray(), [Threats::class, 'usesDoh']));
+        $lists = Threats::status($s, $tables, time(), $forceDns, $refreshing);
         return ['status' => 'ok', 'threats' => [
-            'lists' => Threats::status($s, is_array($tables['tables'] ?? null) ? $tables['tables'] : [], time(), $forceDns),
+            'lists' => $lists,
+            'refreshing' => $refreshing !== [],
+            'summary' => Threats::summary($lists, time()),
             'off' => array_values(array_diff(array_keys(Threats::LISTS), Threats::enabled($s))),
             'credit' => Threats::CREDIT,
         ]];
+    }
+
+    /** "Update lists now": every list in use is downloaded again, Spamhaus and ET only after their floor */
+    public function refreshAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        if (($no = Login::refuseNonAdmin((string)$this->getUserName())) !== null) {
+            return $no;
+        }
+        $r = json_decode(trim((string)(new Backend())->configdRun('calmwall threats_refresh', false, 60)), true);
+        if (($r['status'] ?? '') === 'busy') {
+            return ['status' => 'failed', 'busy' => true, 'message' => Text::t('The lists are already being updated.')];
+        }
+        if (($r['status'] ?? '') !== 'ok') {
+            return ['status' => 'failed', 'message' => Text::t('The lists could not be updated now. Try again in a minute.')];
+        }
+        $skipped = [];
+        foreach ((array)($r['skipped'] ?? []) as $id => $at) {
+            if (isset(Threats::LISTS[$id])) {
+                $skipped[] = ['id' => (string)$id, 'next' => (int)$at, 'line' => Threats::skippedLine((string)$id, (int)$at)];
+            }
+        }
+        foreach ((array)($r['waiting'] ?? []) as $id => $at) {
+            if (isset(Threats::LISTS[$id])) {
+                $skipped[] = ['id' => (string)$id, 'next' => (int)$at, 'line' => Threats::waitLine((string)$id, (int)$at)];
+            }
+        }
+        return ['status' => 'ok', 'started' => array_values(array_intersect((array)($r['started'] ?? []), array_keys(Threats::LISTS))),
+            'skipped' => $skipped];
     }
 
     public function previewAction()

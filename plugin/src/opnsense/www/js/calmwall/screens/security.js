@@ -1,6 +1,6 @@
 /*
- * Router login. Two-step login is switched only after the router checked a code, then confirmed
- * by logging in again; the old login comes back by itself if that does not work.
+ * Router login; Two-step login is switched only after the router checked a code, then confirmed
+ * by logging in again; the old login comes back by itself if that does not work
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

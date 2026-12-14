@@ -11,9 +11,7 @@ namespace OPNsense\CalmWall\Api;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\CalmWall\Adapter\Events;
 
-/**
- * GET /api/calmwall/events/search?limit=50
- */
+/** GET /api/calmwall/events/search?limit=50 */
 class EventsController extends ApiControllerBase
 {
     use ReadOnlyGuard;

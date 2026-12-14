@@ -1,6 +1,6 @@
 /*
- * The only way the app talks to the router: /api/calmwall/...
- * Uses the OPNsense GUI session; POST requests carry the CSRF token of the page.
+ * the only way the app talks to the router: /api/calmwall/...
+ * uses the OPNsense GUI session; POST requests carry the CSRF token of the page
  */
 import { holdBack } from 'cw/flash.js';
 import { formatTime, t } from 'cw/i18n.js';
@@ -14,7 +14,7 @@ const TAB = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toStr
 
 /**
  * OPNsense keeps one CSRF token per session and may replace it (an OPNsense page opened in another
- * tab, or a race on the first requests after the page loaded). Read the current one once more.
+ * tab, or a race on the first requests after the page loaded); read the current one once more
  */
 async function freshToken() {
     try {
@@ -35,8 +35,8 @@ export class ApiError extends Error {
 }
 
 /**
- * opts.timeout: give up after this many ms (the confirm window polls with short tries).
- * A change that opened a confirm window resolves only after the confirm (cw/confirm.js).
+ * opts.timeout: give up after this many ms (the confirm window polls with short tries);
+ * a change that opened a confirm window resolves only after the confirm (cw/confirm.js)
  */
 export async function api(path, body, opts = {}) {
     if (safeApiPath(path) === null) {
@@ -88,7 +88,7 @@ export async function api(path, body, opts = {}) {
     }
     // an ended session redirects to the login page, also as "/?url=/api/…" (after a restart)
     if (response.status === 401 || response.status === 403 || (response.redirected && !new URL(response.url).pathname.startsWith('/api/calmwall/'))) {
-        signedOut(); // the session ended: our own calm screen, then OPNsense's login page
+        signedOut(); // the session ended: CalmWall's own calm screen, then OPNsense's login page
         throw new ApiError(t('Your session has expired.'), response.status, null);
     }
     let data = null;

@@ -14,7 +14,7 @@ use OPNsense\CalmWall\Engine\ConfigdArgs;
 use OPNsense\CalmWall\Engine\Retention;
 use OPNsense\CalmWall\Engine\Text;
 
-/** Backups: the copies stay root only, the API sees only their metadata. */
+/** Backups: the copies stay root only, the API sees only their metadata */
 class SnapshotsController extends ApiControllerBase
 {
     use ReadOnlyGuard;

@@ -1,7 +1,6 @@
 /*
- * DNS: encryption, DNSSEC, the DNS filter. Active Protection and the threat lists are on the
- * Protection page.
- * Named by what things are: "Unbound DNS", never "CalmWall DNS".
+ * DNS: encryption, DNSSEC and the DNS filter (Active Protection and threat lists are on Protection);
+ * things are named by what they are: "Unbound DNS", never "CalmWall DNS"
  */
 import { h, debounce, word } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -11,7 +10,7 @@ import { api } from 'cw/api.js';
 import { button, card, confirmDialog, icon, loading, notice, pageHeader, toggleRow } from 'cw/ui.js';
 import { unappliedListChange } from 'cw/payload.js';
 import { flash, refresh } from 'cw/flash.js';
-import { planPanel } from 'cw/screens/network_form.js';
+import { countLine, followCount, levelOptionText, planPanel } from 'cw/screens/network_form.js';
 import { domainLists } from 'cw/domain_lists.js';
 import { changeList, instant } from 'cw/instant.js';
 import { advancedOnly, isSimple } from 'cw/mode.js';
@@ -121,13 +120,13 @@ export async function render(el) {
     // have its own here, every other network on its own page
     const choices = saved.filters || [];
     const info = saved.list_info || {};
-    const levelSelect = (id, value, onchange) => {
+    const levelSelect = (id, value, inUse, onchange) => {
         const sel = h('select', { id, onchange: (e) => onchange(e.target.value) },
-            choices.map((f) => h('option', { value: f.id, disabled: Boolean(f.problem) && f.id !== value },
-                f.memory ? t('%s — %s entries, about %s of memory', f.name, f.entries.toLocaleString(), f.memory) : f.name)));
+            choices.map((f) => h('option', { value: f.id, disabled: Boolean(f.problem) && f.id !== value }, levelOptionText(f, f.name, inUse))));
         sel.value = value;
         return sel;
     };
+    const levelName = (id) => choices.find((f) => f.id === id)?.name || id;
     const levelLists = (id, level) => {
         const d = h('details', { class: 'cw-level-lists', id });
         const draw = (lvl) => {
@@ -142,8 +141,9 @@ export async function render(el) {
         return [d, draw];
     };
     const [wideLevelLists, drawWideLevelLists] = levelLists('cw-router-level-lists', form.filter);
-    const wideSelect = levelSelect('cw-router-filter', form.filter, (v) => { form.filter = v; drawWideLevelLists(v); preview(); });
-    // Add and ✕ save and apply at once; the toast offers Undo
+    const [wideCount, drawWideCount] = countLine('cw-router-count', saved.filter_count, levelName(saved.filter), () => form.filter === saved.filter);
+    const wideSelect = levelSelect('cw-router-filter', form.filter, saved.filter, (v) => { form.filter = v; drawWideLevelLists(v); drawWideCount(); preview(); });
+    // add and ✕ save and apply at once; the toast offers Undo
     const commitTo = (list, keys) => (which, op, domain) => changeList({ list, which, op, domain }, (r) => {
         [saved[keys[0]], saved[keys[1]]] = [[...r.allow], [...r.block]];
         (list === 'router' ? wideLists : lanLists).setLists(r.allow, r.block);
@@ -154,14 +154,23 @@ export async function render(el) {
 
     // the LAN: router-wide or its own (it has no network page)
     const [lanLevelLists, drawLanLevelLists] = levelLists('cw-lan-level-lists', form.lan_filter);
-    const lanSelect = levelSelect('cw-lan-filter', form.lan_filter, (v) => { form.lan_filter = v; drawLanLevelLists(v); preview(); });
+    const [lanCount, drawLanCount] = countLine('cw-lan-count', saved.lan_count, levelName(saved.lan_filter), () => form.lan_own && form.lan_filter === saved.lan_filter);
+    const lanSelect = levelSelect('cw-lan-filter', form.lan_filter, saved.lan_own ? saved.lan_filter : null,
+        (v) => { form.lan_filter = v; drawLanLevelLists(v); drawLanCount(); preview(); });
     const lanLists = domainLists({ name: t('the LAN'), scope: t('LAN only'), idPrefix: 'cw-lan', allow: form.lan_allow, block: form.lan_block,
         savedAllow: saved.lan_allow || [], savedBlock: saved.lan_block || [], commit: commitTo('lan', ['lan_allow', 'lan_block']),
         onChange: (allow, block) => { form.lan_allow = allow; form.lan_block = block; preview(); } });
     const lanOwnBody = h('div', { class: 'cw-own-filter', id: 'cw-lan-own' },
-        h('div', { class: 'cw-field' }, h('label', { for: 'cw-lan-filter' }, t('LAN level')), lanSelect), lanLevelLists, lanLists);
+        h('div', { class: 'cw-field' }, h('label', { for: 'cw-lan-filter' }, t('LAN level')), lanSelect), lanCount, lanLevelLists, lanLists);
+    followCount(wideCount, saved.count_pending, async () => {
+        const next = await api('dns/get');
+        drawWideCount(next.dns?.filter_count);
+        drawLanCount(next.dns?.lan_count);
+        return next.dns?.count_pending;
+    });
     const lanSource = h('span', { class: 'cw-muted' });
     const drawLan = () => {
+        drawLanCount();
         lanOwnBody.hidden = !form.lan_own;
         lanSource.textContent = form.lan_own ? t('Own: %s', choices.find((f) => f.id === form.lan_filter)?.name || form.lan_filter) : t('Router-wide');
     };
@@ -170,7 +179,7 @@ export async function render(el) {
         form.lan_own, { onchange: (e) => { form.lan_own = e.target.checked; drawLan(); preview(); } });
     lanSelect.addEventListener('change', drawLan);
     // the LAN's own settings: opened from its row, in place, collapsed by default, so
-    // the page shows one pair of Always allow / Always block unless the person asks for the LAN's
+    // the page shows one pair of Always allow / Always block unless the user asks for the LAN's
     const lanSection = h('li', { class: 'cw-lan-section', id: 'cw-lan-section', hidden: true },
         h('h3', null, t('LAN — its own settings (not router-wide)')), lanToggle, lanOwnBody);
     const lanEdit = h('button', { type: 'button', class: 'cw-link-button cw-lan-edit', 'aria-expanded': 'false', 'aria-controls': 'cw-lan-section',
@@ -192,6 +201,7 @@ export async function render(el) {
         h('h3', null, t('Router-wide settings')),
         h('p', { class: 'cw-muted cw-small' }, t('Every network without its own settings uses these. They share one copy of the lists in memory.')),
         h('div', { class: 'cw-field' }, h('label', { for: 'cw-router-filter' }, t('Level')), wideSelect),
+        wideCount,
         wideLevelLists,
         wideLists,
         h('h3', null, t('Networks')),

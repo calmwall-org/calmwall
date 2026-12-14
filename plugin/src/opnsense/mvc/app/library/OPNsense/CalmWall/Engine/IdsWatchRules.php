@@ -7,7 +7,7 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/** The watchdog's decision: pure, unit-tested. */
+/** the watchdog's decision: pure, unit-tested */
 final class IdsWatchRules
 {
     /** two failures within this window -> Alert only */
@@ -17,11 +17,8 @@ final class IdsWatchRules
     public const HOUR = 3600;
 
     /**
-     * A hung Suricata holds the home port, so the adapter kills it on every failure; repeats in
-     * Block mode fall back to Alert only, as pcap cannot hold the port.
-     * @param int[] $failures times of earlier failures
-     * @param int[] $restarts times of the watchdog's earlier restarts
-     * @return array ['action' => none|restart|fallback|given_up, 'failures' => int[], 'restarts' => int[]]
+     * a hung Suricata holds the home port, so the adapter kills it on every failure; repeats in
+     * block mode fall back to Alert only, as pcap cannot hold the port
      */
     public static function decide(bool $alive, array $failures, int $now, bool $blocking, array $restarts = []): array
     {

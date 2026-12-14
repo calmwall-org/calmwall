@@ -14,7 +14,7 @@ use OPNsense\Core\Config;
 
 /**
  * 0.2.0: "profile" becomes template, access level and toggles, "dns_mode"/"dns_servers" dns1/dns2;
- * read from config.xml, as the model lacks the 0.1.0 fields.
+ * read from config.xml, as the model lacks the 0.1.0 fields
  */
 class M0_2_0 extends BaseModelMigration
 {

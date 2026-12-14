@@ -14,7 +14,7 @@ use OPNsense\CalmWall\Engine\Online;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
-/** "Who is online", read-only: the same list as the Devices counts on the Overview (Engine\Online). */
+/** "Who is online", read-only: the same list as the Devices counts on the Overview (Engine\Online) */
 class DevicesController extends ApiControllerBase
 {
     use ReadOnlyGuard;

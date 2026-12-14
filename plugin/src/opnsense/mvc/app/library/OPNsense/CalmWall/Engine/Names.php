@@ -7,9 +7,7 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/**
- * Names and markers of CalmWall objects.
- */
+/** names and markers of CalmWall objects */
 final class Names
 {
     /** description prefix of every OPNsense object CalmWall creates */
@@ -63,9 +61,8 @@ final class Names
     }
 
     /**
-     * Decided together so the result is stable: a network keeps its current description while it is
-     * one of its candidates and free, and always while the network is being deleted.
-     * @return array uuid => slug ('' when no candidate is free)
+     * decided together so the result is stable: a network keeps its current description while it is
+     * one of its candidates and free, and always while the network is being deleted
      */
     public static function assignSlugs(array $networks, array $facts): array
     {

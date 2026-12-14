@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Root-written files in /tmp (firmware status, pf rules, removed VLANs). Anyone can create files
- * there, so they count only when root owns them and they are not links.
+ * Root-written files in /tmp (firmware status, pf rules, removed VLANs); anyone can create files
+ * there, so they count only when root owns them and they are not links
  */
 final class RootFile
 {

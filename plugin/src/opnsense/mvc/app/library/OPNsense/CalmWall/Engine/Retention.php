@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Which backups to keep. Pure. Never pruned: an open backup (saved, not applied yet)
- * and the newest finished automatic one, which is "Undo last change".
+ * which backups to keep; pure; never pruned: an open backup (saved, not applied yet)
+ * and the newest finished automatic one, which is "Undo last change"
  */
 final class Retention
 {
@@ -18,7 +18,6 @@ final class Retention
     public const MAX_MANUAL = 20;
     public const SIZE_CAP = 100 * 1024 * 1024;
 
-    /** @return string[] ids to delete */
     public static function prune(array $metas, int $keepAuto = self::KEEP_AUTO, int $keepUpdate = self::KEEP_UPDATE,
         int $sizeCap = self::SIZE_CAP): array
     {

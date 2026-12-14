@@ -1,6 +1,6 @@
 /*
  * "Who is online": the devices behind the Devices counts, from the same list (Engine\Online), so
- * "online" (active in the last 20 minutes) means the same here.
+ * "online" (active in the last 20 minutes) means the same here
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

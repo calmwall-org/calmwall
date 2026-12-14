@@ -1,7 +1,6 @@
 /*
- * A short message at the bottom of the window with an optional action ("Undo"), for changes that
- * apply at once. One at a time; a new one replaces the old one. It stays over
- * page changes and goes after a few seconds (not while the pointer or the keyboard is on it).
+ * a short message at the bottom with an optional action ("Undo") for changes that apply at once; one at
+ * a time, kept over page changes, gone after a few seconds unless the pointer or keyboard is on it
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

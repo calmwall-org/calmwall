@@ -1,7 +1,6 @@
 /*
- * Emergency stop (all networks) and pause internet (one network).
- * The stop is a calm button at the bottom of the sidebar; while it is active a red banner on
- * every page says since when, with Restore.
+ * Emergency stop (all networks) and pause internet (one network); the stop is a calm button at the
+ * bottom of the sidebar, and while it is on a red banner on every page says since when, with Restore
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -26,7 +25,7 @@ const WHEN = () => t('Use it if you think something is wrong — a virus, a stra
 
 /**
  * okText null: the page's red banner says it. ask: the reload would discard changes not applied
- * yet, so ask first; Stop and Pause never wait for that question.
+ * yet, so ask first; Stop and Pause never wait for that question
  */
 async function run(path, body, okText, ask = false) {
     if (ask && !(await beforeAction())) {
@@ -91,7 +90,7 @@ export function pausedBanner(net, uuid) {
 }
 
 /** red banner on every page while the stop is active */
-/** Stop, Restore, Pause or Resume saved, waiting for the engine: the same words for all of them */
+/** stop, Restore, Pause or Resume saved, waiting for the engine: the same words for all of them */
 const queuedLine = () => h('div', { class: 'cw-notice cw-notice-info cw-stop-queued', role: 'status' },
     t('Emergency stop, Pause or Resume: done as soon as the change that is running now ends.'));
 

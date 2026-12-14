@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Restoring a backup. Pure: inputs come from config.xml and the backup copy (Adapter\ConfigReader).
- * Interfaces are torn down before the copy is loaded, while the current config still knows them.
+ * restoring a backup; pure: inputs come from config.xml and the backup copy (Adapter\ConfigReader);
+ * interfaces are torn down before the copy is loaded, while the current config still knows them
  */
 final class RestorePlan
 {
@@ -50,7 +50,6 @@ final class RestorePlan
         return false;
     }
 
-    /** @return array{reset: string[], configure: string[], vlans_removed: string[]} */
     public static function interfaces(array $current, array $backup): array
     {
         $cur = $current['interfaces'] ?? [];
@@ -74,7 +73,6 @@ final class RestorePlan
         return ['reset' => $reset, 'configure' => $configure, 'vlans_removed' => $removed];
     }
 
-    /** @return string[] plain steps, e.g. 'Network "Cameras" is removed again' */
     public static function describe(array $current, array $backup): array
     {
         $cur = $current['calmwall']['networks'] ?? [];

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The setup wizard: the answers become one desired state, applied by the same Planner, Preflight,
- * Executor and confirm window as every change. Pure: the adapter passes the facts in.
+ * the setup wizard: the answers become one desired state, applied by the same Planner, Preflight,
+ * Executor and confirm window as every change; pure: the adapter passes the facts in
  */
 final class Setup
 {
@@ -52,15 +52,15 @@ final class Setup
         return $choices === [] ? '10.20' : '10.' . $choices[$random(0, count($choices) - 1)];
     }
 
-    /** the person's own number for 10.X (2 to 254, e.g. their house number) */
+    /** the user's own number for 10.X (2 to 254, e.g. their house number) */
     public static function baseFromNumber(string $x): ?string
     {
         return preg_match('/^\d{1,3}$/', $x) === 1 && (int)$x >= 2 && (int)$x <= 254 ? '10.' . (int)$x : null;
     }
 
     /**
-     * The answers worth keeping for another try (a rollback brings the router back to before the
-     * wizard): only the known keys and values, so the kept copy never holds anything else.
+     * the answers worth keeping for another try (a rollback brings the router back to before the
+     * wizard): only the known keys and values, so the kept copy never holds anything else
      */
     public static function keep(array $answers): array
     {
@@ -81,8 +81,8 @@ final class Setup
     }
 
     /**
-     * A fresh install's LAN joins the address plan unless kept; an existing install never moves.
-     * Returns null or {from, to (address/bits), gateway, reason: plan|conflict}.
+     * a fresh install's LAN joins the address plan unless kept; an existing install never moves;
+     * returns null or {from, to (address/bits), gateway, reason: plan|conflict}
      */
     public static function lanMove(bool $fresh, string $choice, ?string $lanSubnet, array $wanSubnets, string $base): ?array
     {
@@ -113,8 +113,8 @@ final class Setup
     }
 
     /**
-     * The LAN (Home) keeps its subnet unless it collides with the internet side
-     * or with the address plan; then it moves to <base>.1.0/24. Returns null or the reason.
+     * the LAN (Home) keeps its subnet unless it collides with the internet side
+     * or with the address plan; then it moves to <base>.1.0/24; returns null or the reason
      */
     public static function lanConflict(?string $lanSubnet, array $wanSubnets, string $base, array $newSubnets): ?string
     {
@@ -137,8 +137,8 @@ final class Setup
     }
 
     /**
-     * An existing template is not created again, so running the setup again gives an empty plan.
-     * Returns {settings: [field => value], networks: [[fields]], card: [[name, tag, example]], problems: []}
+     * an existing template is not created again, so running the setup again gives an empty plan;
+     * returns {settings: [field => value], networks: [[fields]], card: [[name, tag, example]], problems: []}
      */
     public static function desired(array $answers, array $networks, array $usedSubnets): array
     {
@@ -208,8 +208,8 @@ final class Setup
     }
 
     /**
-     * A port the person can choose: a physical Ethernet port ($ether: `ifconfig -l ether`), never a
-     * VLAN, bridge, lagg, tunnel or the loopback.
+     * a port the user can choose: a physical Ethernet port ($ether: `ifconfig -l ether`), never a
+     * VLAN, bridge, lagg, tunnel or the loopback
      */
     public static function isPort(string $device, array $ether): bool
     {

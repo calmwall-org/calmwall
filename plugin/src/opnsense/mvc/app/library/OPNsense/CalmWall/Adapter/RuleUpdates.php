@@ -13,7 +13,7 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** The nightly rule update of Active Protection (Engine\IdsRules decides). Root only */
+/** the nightly rule update of Active Protection (Engine\IdsRules decides); root only */
 class RuleUpdates
 {
     /** this router's random number for the update time, chosen once */
@@ -38,7 +38,7 @@ class RuleUpdates
         return is_array($last) ? $last : [];
     }
 
-    /** newest rule file: the only trace of an update by a person's own job */
+    /** newest rule file: the only trace of an update by a user's own job */
     public static function filesTime(): int
     {
         $newest = 0;

@@ -1,6 +1,6 @@
 /*
- * Address plan helpers for the network form.
- * Pure functions, no imports (unit-tested in Node).
+ * address plan helpers for the network form;
+ * pure functions, no imports (unit-tested in Node)
  */
 
 /** fields that follow the VLAN tag and the mask until the user edits them */
@@ -26,8 +26,8 @@ function toIp(n) {
 }
 
 /**
- * Network, gateway (first usable) and DHCP range: from /26 up network+15 ... broadcast-10
- * (.15-.245 for a /24), smaller subnets gateway+1 ... broadcast-1; null when invalid.
+ * network, gateway (first usable) and DHCP range: from /26 up network+15 ... broadcast-10
+ * (.15-.245 for a /24), smaller subnets gateway+1 ... broadcast-1; null when invalid
  */
 export function rangeFor(address, prefix) {
     const ip = toInt(address);
@@ -69,8 +69,8 @@ function follow(form, before, after) {
 }
 
 /**
- * New form state after the tag changed: a field follows the tag when it is empty or still
- * equal to what the old tag suggested (the user did not edit it).
+ * new form state after the tag changed: a field follows the tag when it is empty or still
+ * equal to what the old tag suggested (the user did not edit it)
  */
 export function autofill(form, base, oldTag, newTag) {
     const prefix = form.prefix || '24';
@@ -78,8 +78,8 @@ export function autofill(form, base, oldTag, newTag) {
 }
 
 /**
- * New form state after the mask changed: network address, gateway and DHCP range are derived
- * from the real subnet again, unless the user edited them.
+ * new form state after the mask changed: network address, gateway and DHCP range are derived
+ * from the real subnet again, unless the user edited them
  */
 export function changePrefix(form, newPrefix) {
     const before = rangeFor(form.subnet, form.prefix || '24');

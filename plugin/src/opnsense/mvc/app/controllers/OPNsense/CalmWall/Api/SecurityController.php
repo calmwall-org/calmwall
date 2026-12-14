@@ -20,8 +20,8 @@ use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
 /**
- * Router login, only for a logged-in person: the change is confirmed by logging in again. The secret
- * and the password never go into a log, an event or a configd argument (Adapter\Login::writeRequest).
+ * Router login, only for a logged-in person: the change is confirmed by logging in again; the secret
+ * and the password never go into a log, an event or a configd argument (Adapter\Login::writeRequest)
  */
 class SecurityController extends ApiControllerBase
 {
@@ -143,8 +143,8 @@ class SecurityController extends ApiControllerBase
     }
 
     /**
-     * Block the router page in every network that is not Trusted (then the page applies with
-     * networks/apply and its confirm window). Refused when the person is in one of them.
+     * block the router page in every network that is not Trusted (then the page applies with
+     * networks/apply and its confirm window); refused when the user is in one of them
      */
     public function trustedOnlyAction()
     {

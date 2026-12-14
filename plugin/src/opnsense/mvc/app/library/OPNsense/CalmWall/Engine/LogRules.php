@@ -9,7 +9,7 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * OPNsense keeps a Suricata log per day for 31 days with no size limit, and one polling a gone
- * device wrote 3.3 GB in a night: this guards the disk. Pure.
+ * device wrote 3.3 GB in a night: this guards the disk; pure
  */
 final class LogRules
 {
@@ -22,8 +22,8 @@ final class LogRules
     public const DISK_WARN = 0.15;
 
     /**
-     * Keep the samples of the last 70 minutes and add [time, size, file]; a new file (the next
-     * day, or a trim) starts the samples over.
+     * keep the samples of the last 70 minutes and add [time, size, file]; a new file (the next
+     * day, or a trim) starts the samples over
      */
     public static function sample(array $samples, int $now, int $size, string $file): array
     {

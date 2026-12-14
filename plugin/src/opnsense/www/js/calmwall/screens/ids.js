@@ -1,6 +1,6 @@
 /*
- * Active Protection (Suricata) card. Changes run as a job on the router (cw/ids_progress.js);
- * Off is one click and never refused.
+ * Active Protection (Suricata) card; changes run as a job on the router (cw/ids_progress.js);
+ * off is one click and never refused
  */
 import { h, debounce, word } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -31,8 +31,8 @@ function choice(group, value, selected, disabled, name, line, problem, onpick) {
 }
 
 /**
- * "Checked networks": each network with a dot. Checked = this network's
- * traffic goes through Active Protection (its port is inspected and Active Protection works).
+ * "Checked networks": each network with a dot; checked = this network's
+ * traffic goes through Active Protection (its port is inspected and Active Protection works)
  */
 function coverageCard(rows) {
     return card({ class: 'cw-form-section cw-ids-coverage' },
@@ -82,7 +82,7 @@ export async function idsCard() {
     }, 300);
 
     async function turnOff(input) {
-        // Off: one click, never refused or held by a question; while the engine is busy the router
+        // off: one click, never refused or held by a question; while the engine is busy the router
         // does it in a moment
         input.disabled = true;
         const r = await api('ids/off', {});

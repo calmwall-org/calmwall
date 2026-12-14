@@ -15,8 +15,8 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
 /**
- * The Protection job and the queue of Off / Stop / Pause waiting for the engine lock. The job holds
- * that lock only while it changes something, never while it waits for the watchdog's verdict.
+ * the Protection job and the queue of Off / Stop / Pause waiting for the engine lock; the job holds
+ * that lock only while it changes something, never while it waits for the watchdog's verdict
  */
 class IdsJobs
 {
@@ -118,7 +118,7 @@ class IdsJobs
             $settings = (new CalmWall())->settingsArray();
             $new = IdsJob::create(bin2hex(random_bytes(8)), $nonce, $kind, $want, $settings, self::uptime(), $force, $repair);
             if ($kind === 'follow') {
-                $new['last'] = $job; // "said once": the follow failure the person saw last
+                $new['last'] = $job; // "said once": the follow failure the user saw last
             }
             self::save($new);
             self::spawn('ids_job', $new['id'], 'run');
@@ -126,7 +126,6 @@ class IdsJobs
         });
     }
 
-    /** @return array{force: bool, repair: bool} what a follow that had to wait was started with */
     private static function owedFollow(): array
     {
         $f = is_file(self::FOLLOW) ? json_decode((string)file_get_contents(self::FOLLOW), true) : null;
@@ -154,7 +153,7 @@ class IdsJobs
             (new Snapshots())->create('auto', 'before a change', 'done',
                 ['summary' => IdsJob::summary(['ids_enabled' => '1'], ['ids_enabled' => '0'])]);
         } catch (\Throwable $e) {
-            // Off is never refused, not even without a backup
+            // off is never refused, not even without a backup
         }
         self::guarded(function () {
             $job = self::load();
@@ -166,10 +165,7 @@ class IdsJobs
         });
     }
 
-    /**
-     * seq counts the wants: the runner clears only what it ran, never a want that came meanwhile.
-     * @return array{protection: bool, off: bool}
-     */
+    /** seq counts the wants: the runner clears only what it ran, never a want that came meanwhile */
     public static function wanted(bool $withSeq = false): array
     {
         $w = is_file(self::WANTED) ? json_decode((string)file_get_contents(self::WANTED), true) : null;
@@ -198,10 +194,7 @@ class IdsJobs
         });
     }
 
-    /**
-     * One protection run covers every Stop / Pause saved so far: it plans from the saved settings.
-     * @param callable $protection runs Engine::applyProtection (with its events)
-     */
+    /** one protection run covers every Stop / Pause saved so far: it plans from the saved settings */
     public static function runWanted(callable $protection): void
     {
         $single = fopen(self::RUNNER, 'ce');
@@ -332,7 +325,7 @@ class IdsJobs
             return;
         }
         if (empty($r['restarts'])) {
-            // Off came during the step, or nothing started: never "working"
+            // off came during the step, or nothing started: never "working"
             $on = (string)(new CalmWall())->settings->ids_enabled === '1';
             !empty(self::load()['cancel']) ? self::finish($job, 'cancelled')
                 : self::finish(self::update($job, ['outcome' => !$on ? 'off' : ($r['actions'] > 0 ? 'applied' : 'nothing')]), 'applied');

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Devices choose their own names (attacker-controlled), so every name CalmWall shows goes through clean().
- * HTML is not escaped here: the UI only ever inserts names as text.
+ * Devices choose their own names (attacker-controlled), so every name CalmWall shows goes through clean();
+ * HTML is not escaped here: the UI only ever inserts names as text
  */
 final class DeviceName
 {
@@ -29,8 +29,8 @@ final class DeviceName
     }
 
     /**
-     * A name that goes into an OPNsense object (a DHCP host's description): clean, and none of the
-     * characters OPNsense's own pages might not escape.
+     * a name that goes into an OPNsense object (a DHCP host's description): clean, and none of the
+     * characters OPNsense's own pages might not escape
      */
     public static function stored(string $name): string
     {

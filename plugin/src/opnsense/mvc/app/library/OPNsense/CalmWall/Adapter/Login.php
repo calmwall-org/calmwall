@@ -15,8 +15,8 @@ use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
 /**
- * Router login, written as OPNsense's own pages would. Secrets never reach a log, event, configd
- * argument or trace: the request comes through a 0600 file deleted when it is read.
+ * Router login, written as OPNsense's own pages would; secrets never reach a log, event, configd
+ * argument or trace: the request comes through a 0600 file deleted when it is read
  */
 class Login
 {
@@ -137,10 +137,6 @@ class Login
         return is_array($req) && $age <= self::REQUEST_TTL ? $req : null;
     }
 
-    /**
-     * @param array $req user, password (string|null), seed (string|null), two_step (on|off|null), session (int|null)
-     * @return string|null a problem in plain words
-     */
     public static function apply(array $req): ?string
     {
         $name = (string)($req['user'] ?? '');
@@ -227,9 +223,6 @@ class Login
         return implode(', ', $parts);
     }
 
-    /**
-     * @return array status ok|failed, backup, summary, message
-     */
     public static function change(array $req, ?string $caller): array
     {
         $snaps = new Snapshots();
@@ -240,7 +233,7 @@ class Login
         }
         $summary = self::summary($req);
         $problem = self::apply($req);
-        // the web GUI login did change: the confirm window still opens, the person saves again later
+        // the web GUI login did change: the confirm window still opens, the user saves again later
         $sync = $problem === null ? self::syncSystemUser($req) : null;
         if ($sync !== null) {
             (new Events())->add('config.apply_failed', 'error', 'CalmWall', Configd::syncWarning($sync));
@@ -256,10 +249,7 @@ class Login
                 'message' => Text::t('The router login could not be changed: %s', $problem)];
     }
 
-    /**
-     * So a confirm can only come from the new login; API keys have no such session.
-     * @return int sessions ended
-     */
+    /** so a confirm can only come from the new login; API keys have no such session */
     public static function endSessions(): int
     {
         $n = 0;

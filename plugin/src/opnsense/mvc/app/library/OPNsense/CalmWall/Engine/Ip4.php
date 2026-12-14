@@ -7,9 +7,7 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/**
- * Small IPv4 helpers. Pure functions, no OPNsense dependencies.
- */
+/** small IPv4 helpers; pure functions, no OPNsense dependencies */
 final class Ip4
 {
     public static function isAddress(string $ip): bool
@@ -33,8 +31,8 @@ final class Ip4
     }
 
     /**
-     * Parse "a.b.c.d/nn". Returns [network address, prefix] or null when invalid.
-     * The address part must be the network address itself (no host bits set).
+     * parse "a.b.c.d/nn"; returns [network address, prefix] or null when invalid;
+     * the address part must be the network address itself (no host bits set)
      */
     public static function parseCidr(string $cidr): ?array
     {
@@ -68,9 +66,8 @@ final class Ip4
     }
 
     /**
-     * Addresses and CIDRs as sorted, merged [first, last] ranges, so a lookup is a binary search
-     * (threat lists hold up to hundreds of thousands of entries). Lines that are not IPv4 are skipped.
-     * @return list<array{int, int}>
+     * addresses and CIDRs as sorted, merged [first, last] ranges, so a lookup is a binary search
+     * (threat lists hold up to hundreds of thousands of entries); lines that are not IPv4 are skipped
      */
     public static function ranges(array $cidrs): array
     {
@@ -96,7 +93,6 @@ final class Ip4
         return $merged;
     }
 
-    /** @param list<array{int, int}> $ranges from ranges() */
     public static function inRanges(array $ranges, string $ip): bool
     {
         if (!self::isAddress($ip)) {

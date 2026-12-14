@@ -15,8 +15,8 @@ use OPNsense\CalmWall\Engine\Online;
 use OPNsense\Core\Config;
 
 /**
- * Monitoring facts from what OPNsense already records (RRD, dpinger, ARP, logs, Unbound counters):
- * no new services, nothing sent anywhere. Root only.
+ * monitoring facts from what OPNsense already records (RRD, dpinger, ARP, logs, Unbound counters):
+ * no new services, nothing sent anywhere; root only
  */
 class Stats
 {
@@ -244,7 +244,7 @@ class Stats
 
     /**
      * ARP (also static addresses) plus active DHCP leases on the inside interfaces, never the
-     * router's own; in display order: LAN, CalmWall networks, other interfaces.
+     * router's own; in display order: LAN, CalmWall networks, other interfaces
      */
     public static function online(bool $names = true): array
     {

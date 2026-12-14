@@ -15,8 +15,8 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
 /**
- * Restore a backup: load the copy and re-apply, under the engine lock. The emergency stop, paused
- * networks and, except in a rollback, the router logins keep their current state.
+ * restore a backup: load the copy and re-apply, under the engine lock; the emergency stop, paused
+ * networks and, except in a rollback, the router logins keep their current state
  */
 class Restorer
 {
@@ -49,10 +49,6 @@ class Restorer
         return Text::t('The router logins stay as they are now: users, passwords, two-step login and its settings.');
     }
 
-    /**
-     * @param string $why 'restore' | 'undo' | 'rollback' (the confirm window ran out)
-     * @param string $rolledBack the summary of the change a rollback undoes
-     */
     public function restore(string $id, ?string $caller, string $why = 'restore', string $rolledBack = ''): array
     {
         if (CalmWall::viewOnly()) {
@@ -115,7 +111,7 @@ class Restorer
             // read after the load: Off and the switch mark before they write, so none is lost
             $keptIds = $why === 'rollback' ? RestorePlan::marksSince(Window::marks(), (int)$meta['time']) : [];
             $this->keepProtection($keepSettings + $keptIds, $keepNets);
-            @unlink(Facts::TODO_FILE); // pending interface edits belonged to the state we left
+            @unlink(Facts::TODO_FILE); // pending interface edits belonged to the state being left
             try {
                 $this->run('post', $planFile);
             } catch (\Throwable $e) {

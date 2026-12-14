@@ -1,6 +1,6 @@
 /*
- * CalmWall UI strings. English source strings; translations come from the server
- * (OPNsense gettext, see library/OPNsense/CalmWall/Ui/UiStrings.php). No imports (unit-tested in Node).
+ * CalmWall UI strings; English source strings; translations come from the server
+ * (OPNsense gettext, see library/OPNsense/CalmWall/Ui/UiStrings.php); no imports (unit-tested in Node)
  */
 let dict = {};
 

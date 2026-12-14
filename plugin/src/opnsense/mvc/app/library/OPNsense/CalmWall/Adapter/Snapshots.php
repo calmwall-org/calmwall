@@ -10,8 +10,8 @@ namespace OPNsense\CalmWall\Adapter;
 use OPNsense\CalmWall\Engine\Retention;
 
 /**
- * CalmWall's own copies of config.xml, root only. A copy holds secrets and never goes through the
- * API; only its metadata does.
+ * CalmWall's own copies of config.xml, root only; a copy holds secrets and never goes through the
+ * API; only its metadata does
  */
 class Snapshots
 {
@@ -28,7 +28,6 @@ class Snapshots
         $this->config = $config ?? self::CONFIG;
     }
 
-    /** @return array[] newest first */
     public function list(): array
     {
         $out = [];

@@ -1,5 +1,5 @@
 /*
- * Networks page: cards or list.
+ * Networks page: cards or list
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -27,7 +27,7 @@ function saveView(view) {
 
 /**
  * Networks: the full management view: cards or list (remembered per browser),
- * New network. After Create the new network is highlighted briefly.
+ * new network; after Create the new network is highlighted briefly
  */
 const BUSY = ['pending', 'deleting'];
 const EVERY = 5000;
@@ -35,7 +35,7 @@ const EVERY = 5000;
 export async function render(el) {
     el.replaceChildren(loading());
     let list = await api('networks/search');
-    const highlight = takeHighlight();
+    const highlight = takeHighlight('networks:');
     let view = savedView();
     const body = h('div');
     const toggle = h('div', { class: 'cw-segmented', role: 'group', 'aria-label': t('View') });
@@ -67,7 +67,7 @@ export async function render(el) {
         body);
     el.querySelector('.is-highlighted')?.scrollIntoView({ block: 'nearest' });
     // a change is applied on the router meanwhile: show "Applied" when it is, not "Pending" until
-    // the page is reloaded. Stops when the page is left.
+    // the page is reloaded; stops when the page is left
     const follow = async () => {
         if (!body.isConnected || !list.rows.some((n) => BUSY.includes(n.state))) {
             return;

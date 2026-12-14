@@ -10,9 +10,7 @@ namespace OPNsense\CalmWall\Migrations;
 
 use OPNsense\Base\BaseModelMigration;
 
-/**
- * An earlier 0.2.0 build left the search domain empty; the next apply writes "lan" to the DHCP range.
- */
+/** an earlier 0.2.0 build left the search domain empty; the next apply writes "lan" to the DHCP range */
 class M0_2_1 extends BaseModelMigration
 {
     public function run($model)

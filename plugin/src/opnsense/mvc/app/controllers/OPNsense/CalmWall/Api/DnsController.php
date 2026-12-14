@@ -9,18 +9,20 @@ namespace OPNsense\CalmWall\Api;
 
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\CalmWall\Adapter\Backups;
+use OPNsense\CalmWall\Adapter\Dnsbl;
 use OPNsense\CalmWall\Adapter\DnsTest;
 use OPNsense\CalmWall\Adapter\Facts;
 use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\Describe;
 use OPNsense\CalmWall\Engine\Dns;
+use OPNsense\CalmWall\Engine\FilterCount;
 use OPNsense\CalmWall\Engine\Filters;
 use OPNsense\CalmWall\Engine\Planner;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** Protection & DNS page, DNS part. */
+/** Protection & DNS page, DNS part */
 class DnsController extends ApiControllerBase
 {
     use ApplyAfterSave;
@@ -49,9 +51,21 @@ class DnsController extends ApiControllerBase
             'lan_block' => Filters::domains($s['lan_dns_block']),
             'list_info' => Filters::listInfo(),
             'filters' => Filters::choices((int)($facts['ram_mb'] ?? 0)),
+            // the real names of the levels in use: "330,259 names · 12 Dec 2026", or what keeps them back
+            ...self::counts($s, $facts),
             'networks' => array_values(array_map(fn($uuid, $n) => self::row($uuid, $n, $s),
                 array_keys($nets = array_filter((new CalmWall())->networksArray(), fn($n) => $n['state'] !== 'deleting')), $nets)),
         ];
+    }
+
+    private static function counts(array $s, array $facts): array
+    {
+        $nets = (new CalmWall())->networksArray();
+        $sources = Planner::filterSources($s, $nets, $facts);
+        $c = Dnsbl::countLines(['filter_count' => [FilterCount::routerWideSubnet($sources, $s, $nets), ''],
+            'lan_count' => [!empty($s['lan_dns_own']) && $s['lan_dns_filter'] !== 'off' ? ($sources['lan']['subnet'] ?? null) : null, '']], $sources);
+        // the page asks again until the new list is counted
+        return ['filter_count' => $c['filter_count'], 'lan_count' => $c['lan_count'], 'count_pending' => $c['pending']];
     }
 
     /** one network in the list at the bottom: "Router-wide" or "Own: Strict" */
@@ -247,7 +261,7 @@ class DnsController extends ApiControllerBase
 
     /**
      * "Find a DNS that works" (dot -> plain -> recursive) and "Try encrypted again" (only dot): the
-     * first that works is saved (a backup first); nothing changes when none works.
+     * first that works is saved (a backup first); nothing changes when none works
      */
     public function findAction()
     {
@@ -293,8 +307,8 @@ class DnsController extends ApiControllerBase
     }
 
     /**
-     * The network "Check a domain" asks about: what it uses (own or router-wide), a client address
-     * in it for OPNsense's test, and where Always allow goes ('router', 'lan' or the network uuid).
+     * the network "Check a domain" asks about: what it uses (own or router-wide), a client address
+     * in it for OPNsense's test, and where Always allow goes ('router', 'lan' or the network uuid)
      */
     private static function target(string $id, array $s, array $facts): ?array
     {
@@ -337,8 +351,8 @@ class DnsController extends ApiControllerBase
     }
 
     /**
-     * One entry of an Always allow / Always block list: saved and applied without a confirm window
-     * (a list change cannot cut access, Planner::instant); DNS caches keep old answers a few minutes.
+     * one entry of an Always allow / Always block list: saved and applied without a confirm window
+     * (a list change cannot cut access, Planner::instant); DNS caches keep old answers a few minutes
      */
     public function listAction()
     {

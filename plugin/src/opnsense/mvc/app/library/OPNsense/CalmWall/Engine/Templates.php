@@ -9,8 +9,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Access levels and built-in network templates.
- * A template = name + icon + access level + defaults for the security toggles.
+ * access levels and built-in network templates;
+ * a template = name + icon + access level + defaults for the security toggles
  */
 final class Templates
 {
@@ -44,7 +44,6 @@ final class Templates
         return isset(self::BUILTIN[$id]);
     }
 
-    /** @return array list of templates for the API (translated) */
     public static function all(bool $includeHidden = false): array
     {
         $out = [];
@@ -107,8 +106,8 @@ final class Templates
     }
 
     /**
-     * True when level or toggles differ from the defaults of the network's template
-     * (shown as "Guests (changed)"). Networks from the "Custom" template never count as changed.
+     * true when level or toggles differ from the defaults of the network's template
+     * (shown as "Guests (changed)"); networks from the "Custom" template never count as changed
      */
     public static function isChanged(array $net): bool
     {
@@ -129,8 +128,8 @@ final class Templates
     }
 
     /**
-     * What a network is compared with: its type, or for a "Custom" or an unknown type, what its
-     * access level promises. The access map, Health and the Overview all use this one reference.
+     * what a network is compared with: its type, or for a "Custom" or an unknown type, what its
+     * access level promises; the access map, Health and the Overview all use this one reference
      */
     public static function reference(array $net): array
     {
@@ -144,9 +143,8 @@ final class Templates
     }
 
     /**
-     * Where a network is more open than its reference: "access_level" when its level is (Cameras set
-     * to Isolated has internet), and each toggle that is off although the reference has it on.
-     * @return string[]
+     * where a network is more open than its reference: "access_level" when its level is (Cameras set
+     * to Isolated has internet), and each toggle that is off although the reference has it on
      */
     public static function lessSafe(array $net): array
     {
@@ -169,7 +167,6 @@ final class Templates
         'offline' => ['block_to_other' => true, 'block_from_other' => true, 'block_admin' => true],
     ];
 
-    /** @return string[] "can reach other networks", ... (empty: the toggles keep the level's promises) */
     public static function levelChanges(array $net): array
     {
         $out = [];
@@ -195,8 +192,8 @@ final class Templates
     }
 
     /**
-     * One plain line "what this network can do", for cards (Overview, Networks, phone app).
-     * Always from the network's actual level and toggles, never from its template.
+     * one plain line "what this network can do", for cards (Overview, Networks, phone app);
+     * Always from the network's actual level and toggles, never from its template
      */
     public static function summary(array $net): string
     {
@@ -227,8 +224,8 @@ final class Templates
     }
 
     /**
-     * A changed type and what the network can do afterwards, first in "What will be done".
-     * Empty for a new network or when neither changes.
+     * a changed type and what the network can do afterwards, first in "What will be done";
+     * empty for a new network or when neither changes
      */
     public static function typeSteps(array $saved, array $net): array
     {
@@ -249,9 +246,7 @@ final class Templates
         return $steps;
     }
 
-    /**
-     * Profile of model 0.1.0 -> template, level and toggles of model 0.2.0 (used by the migration).
-     */
+    /** profile of model 0.1.0 -> template, level and toggles of model 0.2.0 (used by the migration) */
     public static function fromProfile(string $profile): array
     {
         $map = ['trusted' => 'trusted', 'standard' => 'iot', 'guest' => 'guests', 'cameras' => 'cameras',

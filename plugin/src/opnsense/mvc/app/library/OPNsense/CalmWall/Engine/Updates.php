@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Which updates are available, as three rows that are never mixed. Pure: the adapter passes
- * OPNsense's firmware check (/tmp/pkg_upgrade.json), pkg audit and the compatibility data.
+ * which updates are available, as three rows that are never mixed; pure: the adapter passes
+ * OPNsense's firmware check (/tmp/pkg_upgrade.json), pkg audit and the compatibility data
  */
 final class Updates
 {
@@ -36,13 +36,6 @@ final class Updates
         return self::series($from) === self::series($to) && self::compare($from, $to) < 0;
     }
 
-    /**
-     * @param array $firmware decoded pkg_upgrade.json ([] = never checked)
-     * @param string[] $vulnerable installed package names pkg audit reports
-     * @param string $product OPNsense core package name (CORE_NAME, e.g. "opnsense")
-     * @param string $repoState Repository::state() of the signed CalmWall repository
-     * @return array ['checked' => bool, 'problem' => ?string, 'rows' => [key => row|null]]
-     */
     public static function rows(array $firmware, array $vulnerable, string $product, string $osVersion,
         string $cwVersion, array $compat, bool $bootEnvironments, string $repoState): array
     {
@@ -97,8 +90,8 @@ final class Updates
     }
 
     /**
-     * The "what's new" items of one version from a package description:
-     * "Plugin Changelog" ... "0.4.1" then "* item" lines (continued lines are indented).
+     * the "what's new" items of one version from a package description:
+     * "Plugin Changelog" ... "0.4.1" then "* item" lines (continued lines are indented)
      */
     public static function notes(string $descr, string $version): array
     {
@@ -123,8 +116,8 @@ final class Updates
     }
 
     /**
-     * The security sentence of OPNsense's release notes (downloaded by its update check) for a newer version.
-     * A revision of the installed version (26.7.9_1 -> 26.7.9_3) has no notes of its own.
+     * the security sentence of OPNsense's release notes (downloaded by its update check) for a newer version;
+     * a revision of the installed version (26.7.9_1 -> 26.7.9_3) has no notes of its own
      */
     public static function securityNote(string $changelog, string $current, string $new): string
     {
@@ -164,9 +157,8 @@ final class Updates
     }
 
     /**
-     * One look at Health after an update, compared with the whole Health from before it: two looks
-     * in a row decide, one look alone changes no verdict; an hour without a verdict is a problem.
-     * @return array ['result', 'new_fails', 'bad', 'unread_since', 'looking', 'soon']
+     * one look at Health after an update, compared with the whole Health from before it: two looks
+     * in a row decide, one look alone changes no verdict; an hour without a verdict is a problem
      */
     public static function look(array $last, bool $read, array $now, int $time, int $unread, int $hour): array
     {
@@ -201,6 +193,22 @@ final class Updates
             'looking' => $looking, 'soon' => $soon];
     }
 
+    /**
+     * an OPNsense update job after its restart: the boot finishes it once services had time to come up;
+     * $booted is called only for such a job: status is read on every page
+     */
+    public static function settling(?array $job, callable $booted, int $now, int $settle): ?array
+    {
+        if (($job['kind'] ?? '') !== 'opnsense') {
+            return null;
+        }
+        $booted = (int)$booted();
+        if ($booted <= (int)($job['started'] ?? 0)) {
+            return null;
+        }
+        return ['since' => $booted, 'until' => $booted + $settle, 'uptime' => max(0, $now - $booted)];
+    }
+
     /** did an OPNsense update reach its target? (a major lands as e.g. 27.1 or 27.1_2) */
     public static function reached(string $installed, string $target, bool $major): bool
     {
@@ -208,8 +216,8 @@ final class Updates
     }
 
     /**
-     * Night install of a CalmWall fix: only with "install automatically", only a
-     * patch version, only when nothing is wrong and no change waits for its confirm.
+     * night install of a CalmWall fix: only with "install automatically", only a
+     * patch version, only when nothing is wrong and no change waits for its confirm
      */
     public static function nightInstall(?array $row, string $mode, bool $healthFail, bool $windowOpen): bool
     {

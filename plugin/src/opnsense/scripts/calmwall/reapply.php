@@ -9,7 +9,7 @@
 
 /*
  * Re-apply after a backup restore, run by Adapter\Restorer as root ("pre" before, "post" after the
- * copy is loaded); the same building blocks as OPNsense's interface apply and rc.reload_all.
+ * copy is loaded); the same building blocks as OPNsense's interface apply and rc.reload_all
  */
 
 require_once('config.inc');
@@ -30,7 +30,7 @@ if (!is_array($plan) || !in_array($phase, ['pre', 'post'], true)) {
     exit(1);
 }
 $done = [];
-ob_start(); // the legacy functions may print; only our JSON goes to stdout
+ob_start(); // the legacy functions may print; only this script's JSON goes to stdout
 if ($phase === 'pre') {
     foreach ($plan['reset'] ?? [] as $id) {
         if (isset($config['interfaces'][$id])) {

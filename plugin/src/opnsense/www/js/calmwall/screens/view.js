@@ -1,6 +1,6 @@
 /*
- * View only: the router's networks and firewall rules as OPNsense has them. Read-only, no
- * interpretation: the rules are OPNsense's own table, in its order.
+ * View only: the router's networks and firewall rules as OPNsense has them; read-only, no
+ * interpretation: the rules are OPNsense's own table, in its order
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

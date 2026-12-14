@@ -1,7 +1,6 @@
 /*
- * Backups ("Backups" for beginners) and "Undo last change".
- * CalmWall makes a backup before every change; Restore brings back the whole router
- * configuration of that moment. The emergency stop and paused networks stay as they are now.
+ * Backups and "Undo last change": CalmWall makes a backup before every change, and Restore brings back
+ * the whole configuration of that moment; the emergency stop and paused networks stay as they are
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

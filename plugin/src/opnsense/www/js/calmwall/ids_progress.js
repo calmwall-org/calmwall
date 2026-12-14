@@ -1,7 +1,6 @@
 /*
- * The Protection job's window: a change of Active Protection runs on the router (ids/apply) and
- * this window follows it with ids/job until the result, which stays until OK. Closing the page
- * is fine: the job continues, and its window comes back when CalmWall opens again.
+ * the Protection job's window follows an Active Protection change on the router (ids/apply, ids/job)
+ * until the result; the job goes on when the page closes, and the window comes back with CalmWall
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -114,8 +113,8 @@ async function show(win, job, earlier = false) {
 }
 
 /**
- * path: ids/apply, ids/try_block, ids/allow or ids/unallow. Resolves once the router answered the
- * start; the window then follows the job. earlier: the bar applied other blocks before it.
+ * path: ids/apply, ids/try_block, ids/allow or ids/unallow; resolves once the router answered the
+ * start; the window then follows the job. earlier: the bar applied other blocks before it
  */
 export async function runJob(path, body, earlier = false) {
     let r;
@@ -141,7 +140,7 @@ export async function runJob(path, body, earlier = false) {
     return { ok: true };
 }
 
-/** Off, Stop, Pause, Restore and Resume wait while another change is being applied */
+/** off, Stop, Pause, Restore and Resume wait while another change is being applied */
 export async function followQueued(message) {
     const win = open(message, true);
     win.say(t('This is done when the change being applied now has finished. That can take up to 10 minutes.'));

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Only test builds ("test" in the version file) honour the test files under /conf/calmwall; a
- * release package ignores them and Health reports them.
+ * only test builds ("test" in the version file) honour the test files under /conf/calmwall; a
+ * release package ignores them and Health reports them
  */
 final class Build
 {

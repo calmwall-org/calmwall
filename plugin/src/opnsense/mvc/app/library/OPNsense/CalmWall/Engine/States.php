@@ -8,16 +8,14 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Open connections that a tightening must end: pf keeps a connection that was allowed when it
- * started, so a new block alone does not stop a running stream or tunnel. Pure: no I/O.
+ * open connections that a tightening must end: pf keeps a connection that was allowed when it
+ * started, so a new block alone does not stop a running stream or tunnel; pure: no I/O
  */
 final class States
 {
     /**
      * 'labels': uuids of pass rules whose connections end (a connection keeps the rule that let it in);
-     * 'lan': destinations whose LAN connections end one by one, as the LAN has no own rule.
-     * @param array $old OPNsense rule uuid => its fields before the apply
-     * @param array $managed rule key => link (['ref' => OPNsense uuid]) before the apply
+     * 'lan': destinations whose LAN connections end one by one, as the LAN has no own rule
      */
     public static function closed(array $actions, array $old, array $managed): array
     {
@@ -104,9 +102,8 @@ final class States
     }
 
     /**
-     * The pf state keys ("tcp 203.0.113.5:443 <- 10.42.20.30:51234") of the open connections from
-     * $sources to $destinations, never one to the router's own addresses.
-     * @param string[] $lines output of `pfctl -ss`
+     * the pf state keys ("tcp 203.0.113.5:443 <- 10.42.20.30:51234") of the open connections from
+     * $sources to $destinations, never one to the router's own addresses
      */
     public static function keys(array $lines, array $sources, array $destinations, array $router): array
     {

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The router login uses OPNsense's own TOTP server; nothing is switched without a code the person
- * typed and the router checked. Pure.
+ * the router login uses OPNsense's own TOTP server; nothing is switched without a code the user
+ * typed and the router checked; pure
  */
 final class Login
 {
@@ -73,7 +73,7 @@ final class Login
         return str_pad((string)($value % (10 ** $digits)), $digits, '0', STR_PAD_LEFT);
     }
 
-    /** a code the person typed for a base32 seed, now ± GRACE (OPNsense's window) */
+    /** a code the user typed for a base32 seed, now ± GRACE (OPNsense's window) */
     public static function verify(string $seed, string $typed, int $now): bool
     {
         $typed = preg_replace('/\s+/', '', $typed);
@@ -97,12 +97,6 @@ final class Login
             rawurlencode('CalmWall ' . $host), self::DIGITS, self::STEP);
     }
 
-    /**
-     * @param array $f authmode: list of server names; servers: name => type; users: list of
-     *   [name, uid, disabled, seed (bool), api (bool: has an API key)]; session_timeout: minutes or null; password_default: bool, null = not known
-     * @return array two_step: on | off | weak (the password alone still works); session: minutes;
-     *   others: users who lose the router page; api_users: no code but an API key, so not affected
-     */
     public static function state(array $f, string $me = 'root'): array
     {
         $modes = array_values(array_filter($f['authmode'] ?? [], fn($m) => $m !== ''));
@@ -128,7 +122,7 @@ final class Login
 
     /**
      * Active users other than $me who have no code. $api false: those without an API key (they cannot
-     * open the router page after the switch); true: those with one (an API key keeps working).
+     * open the router page after the switch); true: those with one (an API key keeps working)
      */
     public static function othersWithoutCode(array $users, string $me, bool $api = false): array
     {
@@ -157,12 +151,7 @@ final class Login
         return null;
     }
 
-    /**
-     * Pre-flight for "protect the login" (new password and/or two-step login).
-     * @param array $req two_step (bool), verified (unix time of the checked code, 0 = none),
-     *   others_ok (bool, the person ticked "I understand" for the users listed), password (bool)
-     * @return array errors (empty = go)
-     */
+    /** Pre-flight for "protect the login" (new password and/or two-step login) */
     public static function preflight(array $state, array $req, int $now): array
     {
         $errors = [];
@@ -188,9 +177,8 @@ final class Login
     }
 
     /**
-     * The LAN and Trusted networks, plus any network that does not block the admin page; never the
-     * internet, where OPNsense blocks it and CalmWall never opens it.
-     * @return array open: names of the networks it opens from; others: uuid => name of non-trusted ones
+     * the LAN and Trusted networks, plus any network that does not block the admin page; never the
+     * internet, where OPNsense blocks it and CalmWall never opens it
      */
     public static function adminReach(array $networks): array
     {
@@ -209,9 +197,8 @@ final class Login
     }
 
     /**
-     * "Only from trusted networks" is refused while the person is connected through one of the
-     * networks it would close: the page would lock them out.
-     * @param ?string $callerNet uuid of the network the person is in ('lan', or null when unknown)
+     * "Only from trusted networks" is refused while the user is connected through one of the
+     * networks it would close: the page would lock them out
      */
     public static function trustedOnlyProblem(array $reach, ?string $callerNet, array $networks): ?string
     {
@@ -272,9 +259,8 @@ final class Login
     }
 
     /**
-     * The current password stops an open or taken-over session from setting a new one; not asked
-     * for OPNsense's factory default, which everyone knows and the first setup changes.
-     * @return string ok|default|wrong
+     * the current password stops an open or taken-over session from setting a new one; not asked
+     * for OPNsense's factory default, which everyone knows and the first setup changes
      */
     public static function currentPassword(string $hash, string $given): string
     {

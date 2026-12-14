@@ -1,5 +1,5 @@
 /*
- * CalmWall app shell: sidebar + hash router.
+ * CalmWall app shell: sidebar + hash router
  */
 import { h } from 'cw/dom.js';
 import { t, setStrings } from 'cw/i18n.js';
@@ -19,6 +19,7 @@ import { api } from 'cw/api.js';
 import { openOpnsense } from 'cw/opnsense.js';
 import { nextTheme, savedTheme, setTheme } from 'cw/theme.js';
 import { status as protectionStatus, stopBanner, stopButton } from 'cw/protection.js';
+import { powerButtons, setUpdateRunning } from 'cw/power.js';
 import { onRefresh, takeFlash } from 'cw/flash.js';
 import { notEndedNotice } from 'cw/ended.js';
 import { resumePending } from 'cw/confirm.js';
@@ -26,7 +27,7 @@ import { logOut, takeReturn } from 'cw/signedout.js';
 import { resumeIdsProgress } from 'cw/ids_progress.js';
 import { clearUnsaved, confirmLeave, unsavedCount } from 'cw/unsaved.js';
 import { closeApplying } from 'cw/applying.js';
-import { isNewInstall, isViewOnly, loadMode, noAnswer, noAnswerLine, setMode, viewOnlyLine } from 'cw/mode.js';
+import { isNewInstall, isViewOnly, loadMode, mayPower, noAnswer, noAnswerLine, setMode, viewOnlyLine } from 'cw/mode.js';
 import * as view from 'cw/screens/view.js';
 import * as about from 'cw/screens/about.js';
 import * as setup from 'cw/screens/setup.js';
@@ -35,17 +36,33 @@ import * as security from 'cw/screens/security.js';
 
 setStrings(JSON.parse(document.getElementById('cw-strings')?.textContent || '{}'));
 
+// three groups; Simple mode hides the Advanced items, View only the pages about what CalmWall manages
 const NAV = [
-    { id: 'overview', label: t('Overview'), href: '#/overview', icon: 'overview' },
-    { id: 'networks', label: t('Networks'), href: '#/networks', icon: 'networks' },
-    { id: 'firewall', label: t('Firewall'), href: '#/firewall', icon: 'firewall', advanced: true },
+    { label: t('Network'), items: [
+        { id: 'overview', label: t('Overview'), href: '#/overview', icon: 'overview' },
+        { id: 'networks', label: t('Networks'), href: '#/networks', icon: 'networks' },
+        { id: 'firewall', label: t('Firewall'), href: '#/firewall', icon: 'firewall', advanced: true },
+    ] },
     // two items, matching the two Overview cards
-    { id: 'protection', label: t('Protection'), href: '#/protection', icon: 'protection', manage: true },
-    { id: 'dns', label: t('DNS'), href: '#/dns-settings', icon: 'dns', manage: true },
-    { id: 'health', label: t('Health'), href: '#/health', icon: 'health' },
-    { id: 'backups', label: t('Backups'), href: '#/backups', icon: 'backups', manage: true },
-    { id: 'events', label: t('Events'), href: '#/events', icon: 'events', advanced: true },
+    { label: t('Protection'), manage: true, items: [
+        { id: 'protection', label: t('Protection'), href: '#/protection', icon: 'protection' },
+        { id: 'dns', label: t('DNS'), href: '#/dns-settings', icon: 'dns' },
+    ] },
+    { label: t('System'), items: [
+        { id: 'health', label: t('Health'), href: '#/health', icon: 'health', badge: true },
+        { id: 'backups', label: t('Backups'), href: '#/backups', icon: 'backups', manage: true },
+        { id: 'updates', label: t('Updates'), href: '#/updates', icon: 'updates', dot: true },
+        { id: 'events', label: t('Events'), href: '#/events', icon: 'events', advanced: true },
+    ] },
 ];
+
+const only = (item) => `${item.advanced ? ' cw-advanced-only' : ''}${item.manage ? ' cw-manage-only' : ''}`;
+
+function navLink(item) {
+    return h('a', { href: item.href, class: `cw-nav-link${only(item)}`, 'data-nav': item.id }, icon(item.icon), h('span', null, item.label),
+        item.badge ? h('span', { class: 'cw-nav-badge', hidden: '' }) : null,
+        item.dot ? h('span', { class: 'cw-nav-dot', hidden: '', title: t('An update is available') }) : null);
+}
 
 function themeButton() {
     const labels = { system: () => t('Theme: system'), light: () => t('Theme: light'), dark: () => t('Theme: dark') };
@@ -67,10 +84,8 @@ function themeButton() {
 }
 
 function buildShell(root) {
-    // Simple mode: Firewall and Events are Advanced only
-    // View only: the pages about what CalmWall manages are not there (cw-manage-only)
-    const navLinks = NAV.map((item) => h('a', { href: item.href, class: `cw-nav-link${item.advanced ? ' cw-advanced-only' : ''}${item.manage ? ' cw-manage-only' : ''}`, 'data-nav': item.id },
-        icon(item.icon), h('span', null, item.label)));
+    const navGroups = NAV.map((g) => h('div', { class: `cw-nav-group${only(g)}`, role: 'group', 'aria-label': g.label },
+        h('div', { class: 'cw-nav-group-label', 'aria-hidden': 'true' }, g.label), g.items.map(navLink)));
     const toSimple = h('button', { type: 'button', class: 'cw-link-button cw-mode-link cw-advanced-only cw-manage-only',
         onclick: async () => { if (await setMode('simple')) { navigate(shell); } } }, t('Switch to Simple mode'));
     // Simple mode: the way to the advanced features, next to the other settings (not only on the Overview)
@@ -78,23 +93,22 @@ function buildShell(root) {
         onclick: () => overview.showAdvanced() }, icon('firewall'), h('span', null, t('Advanced features')));
     const sidebar = h('aside', { class: 'cw-sidebar', id: 'cw-sidebar' },
         h('a', { href: '#/overview', class: 'cw-brand' }, icon('logo'), h('span', null, 'CalmWall')),
-        h('nav', { 'aria-label': t('Main menu') }, navLinks),
+        h('nav', { 'aria-label': t('Main menu') }, navGroups),
         h('div', { class: 'cw-stop-slot' }),
-        // sidebar bottom, with a dot when something is available
-        h('a', { href: '#/security', class: 'cw-nav-link cw-nav-foot-link cw-manage-only', 'data-nav': 'security' },
-            icon('lock'), h('span', null, t('Router login'))),
-        h('a', { href: '#/updates', class: 'cw-nav-link cw-nav-foot-link', 'data-nav': 'updates' },
-            icon('updates'), h('span', null, t('Updates')), h('span', { class: 'cw-nav-dot', hidden: '', title: t('An update is available') })),
-        h('a', { href: '#/leave', class: 'cw-nav-link cw-nav-foot-link', 'data-nav': 'leave' },
-            icon('leave'), h('span', null, t('Remove CalmWall'))),
-        h('a', { href: '#/about', class: 'cw-nav-link cw-nav-foot-link', 'data-nav': 'about' },
-            icon('info'), h('span', null, t('About'))),
-        h('p', { class: 'cw-view-mode-line' }, t('Mode: View only')),
-        // ends the OPNsense session, then the calm screen
-        h('button', { type: 'button', class: 'cw-nav-link cw-nav-foot-link cw-logout', onclick: async () => { if (!unsavedCount() || await confirmLeave()) { logOut(); } } },
-            icon('logout'), h('span', null, t('Log out'))),
-        toAdvanced,
-        toSimple,
+        // sidebar bottom: the less used links, smaller
+        h('div', { class: 'cw-nav-foot' },
+            h('a', { href: '#/security', class: 'cw-nav-link cw-nav-foot-link cw-manage-only', 'data-nav': 'security' },
+                icon('lock'), h('span', null, t('Router login'))),
+            h('a', { href: '#/leave', class: 'cw-nav-link cw-nav-foot-link', 'data-nav': 'leave' },
+                icon('leave'), h('span', null, t('Remove CalmWall'))),
+            h('a', { href: '#/about', class: 'cw-nav-link cw-nav-foot-link', 'data-nav': 'about' },
+                icon('info'), h('span', null, t('About'))),
+            h('p', { class: 'cw-view-mode-line' }, t('Mode: View only')),
+            // ends the OPNsense session, then the calm screen
+            h('button', { type: 'button', class: 'cw-nav-link cw-nav-foot-link cw-logout', onclick: async () => { if (!unsavedCount() || await confirmLeave()) { logOut(); } } },
+                icon('logout'), h('span', null, t('Log out'))),
+            toAdvanced,
+            toSimple),
         h('div', { class: 'cw-sidebar-foot' },
             h('a', { href: '/', target: '_blank', rel: 'noopener', class: 'cw-opnsense-link', onclick: (e) => openOpnsense(e, '/') },
                 h('span', null, t('Open full OPNsense')), icon('external')),
@@ -223,6 +237,7 @@ function updateDot(shell) {
         if (dot) {
             dot.hidden = !(st?.status === 'ok' && st.dot);
         }
+        setUpdateRunning(shell.sidebar, Boolean(st?.job || st?.busy));
     }).catch(() => {});
 }
 
@@ -268,8 +283,10 @@ async function navigate(shell) {
         return;
     }
     // View only: the Emergency stop is shown, disabled (it would change the router)
+    // Restart and Shut down: only where the router allows them, and not before the setup is done
     shell.sidebar.querySelector('.cw-stop-slot').replaceChildren(isViewOnly()
-        ? changeButton(t('Emergency stop'), { class: 'cw-stop-button' }) : stopButton(protection));
+        ? changeButton(t('Emergency stop'), { class: 'cw-stop-button' }) : stopButton(protection),
+    isViewOnly() || isNewInstall() || !mayPower() ? null : powerButtons(Boolean(protection?.stop?.active)));
     const message = takeFlash();
     const container = h('div', { class: 'cw-screen' });
     // one atomic replace: whatever an older navigation drew is gone; its later writes go to a
@@ -303,7 +320,7 @@ async function navigate(shell) {
     window.scrollTo(0, 0);
 }
 
-// back from the login page (signedout.js, "?signin=1"): the page the person was on; a saved page
+// back from the login page (signedout.js, "?signin=1"): the page the user was on; a saved page
 // is used only then (opened any other way, the address wins) and always cleared
 const back = takeReturn();
 if (location.search.includes('signin=1')) {

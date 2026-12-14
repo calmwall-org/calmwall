@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The signed CalmWall package repository on the router. Pure: the adapter passes what it found.
- * Updates come only from there, while its files are the shipped ones and the last catalogue matched the key.
+ * the signed CalmWall package repository on the router; pure: the adapter passes what it found;
+ * Updates come only from there, while its files are the shipped ones and the last catalogue matched the key
  */
 final class Repository
 {
@@ -27,11 +27,6 @@ final class Repository
     /** none: this package has no repository; ok; changed: settings not the shipped ones; unverified: the key did not match */
     public const STATES = ['none', 'ok', 'changed', 'unverified'];
 
-    /**
-     * @param array $f ['shipped' => bool (the package owns the settings), 'changed' => string[] (its
-     *   files there missing or different), 'extra' => string[] (files there the package does not
-     *   own), 'verify' => ok|failed|unreachable|'' (the last catalogue check)]
-     */
     public static function state(array $f): string
     {
         if (empty($f['shipped'])) {
@@ -45,8 +40,8 @@ final class Repository
     }
 
     /**
-     * ok, failed (signature or key) or unreachable. A catalogue of another key exits 0
-     * ("No trusted public keys found"), so the words decide, not the exit code.
+     * ok, failed (signature or key) or unreachable; a catalogue of another key exits 0
+     * ("No trusted public keys found"), so the words decide, not the exit code
      */
     public static function verifyResult(int $rc, string $output): string
     {
@@ -75,7 +70,7 @@ final class Repository
         return [implode(' ', array_slice($groups, 0, 8)), implode(' ', array_slice($groups, 8))];
     }
 
-    /** the CalmWall row may be installed only from our repository while it is trusted */
+    /** the CalmWall row may be installed only from the CalmWall repository while it is trusted */
     public static function whyNot(string $state, string $offeredBy): string
     {
         if ($state === 'changed' || $state === 'unverified') {
@@ -91,8 +86,8 @@ final class Repository
     public const UNREACHED_DAYS = 7;
 
     /**
-     * A blocked or down server would look like "no update" otherwise. A router that never reached it
-     * counts from its first check, so a new router is not amber at once.
+     * a blocked or down server would look like "no update" otherwise; a router that never reached it
+     * counts from its first check, so a new router is not amber at once
      */
     public static function unreached(int $okAt, int $firstAt, int $lastCheck, string $verify, int $now): ?array
     {

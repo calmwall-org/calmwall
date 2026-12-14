@@ -7,8 +7,8 @@
  */
 
 /*
- * Runs before the package goes (never on an upgrade): gives back only the wizard's short DHCP lease.
- * An emergency stop or a pause is never lifted here, as that opens access; it only says so.
+ * runs before the package goes, never on an upgrade: gives back the wizard's short DHCP lease and the
+ * first page after login CalmWall set; an emergency stop or a pause stays, as lifting it opens access
  */
 
 require_once('script/load_phalcon.php');
@@ -27,6 +27,9 @@ try {
         echo "CalmWall: a change was waiting for its confirmation; it stays as it is now.\n";
     } elseif (WizardLease::settle(true)) {
         echo "CalmWall: the LAN's DHCP lease is back to its value before the setup wizard.\n";
+    }
+    if (!\OPNsense\CalmWall\Adapter\Landing::clear()) {
+        echo "CalmWall: root's first page after login is still CalmWall's; change it in System: Access: Users.\n";
     }
     // the nightly rule update runs OPNsense's own command again (CalmWall's goes with the package)
     \OPNsense\CalmWall\Adapter\RuleUpdates::giveBack();

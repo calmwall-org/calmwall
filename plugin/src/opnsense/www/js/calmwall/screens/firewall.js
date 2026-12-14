@@ -1,6 +1,6 @@
 /*
- * Firewall: access map (who can reach what) and exceptions.
- * Desktop: a grid "from" x "to"; phone: one list per network.
+ * Firewall: access map (who can reach what) and exceptions;
+ * desktop: a grid "from" x "to"; phone: one list per network
  */
 import { h, word } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -8,7 +8,7 @@ import { api } from 'cw/api.js';
 import { button, card, confirmDialog, icon, loading, notice, pageHeader, toggleRow } from 'cw/ui.js';
 import { beforeAction, saveApply, trackUnsaved } from 'cw/unsaved.js';
 import { planPanel } from 'cw/screens/network_form.js';
-import { flash, refresh } from 'cw/flash.js';
+import { flash, highlightNext, refresh } from 'cw/flash.js';
 import { openOpnsense } from 'cw/opnsense.js';
 
 const STATE_TEXT = {
@@ -178,8 +178,8 @@ async function cellEditor(data, row, col, cell) {
 }
 
 /**
- * Colours by safety, not by allowed/blocked: as intended calm, less safe amber with ⚠, exceptions
- * their own colour, red only for a stop or paused internet. A legend, since phones show no hover.
+ * colours by safety, not by allowed/blocked: as intended calm, less safe amber with ⚠, exceptions
+ * their own colour, red only for a stop or paused internet; a legend, since phones show no hover
  */
 function mapLegend() {
     const item = (safety, text) => h('span', { class: 'cw-legend-item' }, h('span', { class: `cw-legend-swatch is-${safety}`, 'aria-hidden': 'true' }), text);
@@ -197,6 +197,17 @@ function cellWords(cell) {
     return cell.safety === 'less_safe' || cell.drifted ? `⚠ ${words}` : words;
 }
 
+// the control on the network's page that explains its Internet cell
+const INTERNET_TARGET = { allowed: 'pause', pause: 'pause', level: 'level', stop: 'top' };
+
+/** a network's Internet cell opens its page at that control; the LAN has no page of its own */
+function internetLink(row, cell, cls, ...content) {
+    return h('a', {
+        href: `#/networks/${encodeURIComponent(row.id)}`, class: cls,
+        onclick: () => highlightNext(`network:${row.id}:${INTERNET_TARGET[cell.why] || 'top'}`),
+    }, ...content);
+}
+
 function mapGrid(data, expert) {
     const { columns, rows } = data.map;
     const editable = (row, col) => !['internet', 'router'].includes(col.id) && row.id !== col.id;
@@ -210,7 +221,9 @@ function mapGrid(data, expert) {
                     cell.note ? h('span', { class: 'cw-map-text cw-map-note' }, cell.note) : null,
                     expert && cell.rules.length ? h('ul', { class: 'cw-map-rules' }, cell.rules.map((r) => h('li', null, r.description))) : null];
                 return h('td', { class: `cw-map-cell is-${word(cell.state)} is-${word(cell.safety || 'intended')}`, title: cell.state === 'self' ? cell.text : (cell.note || '') },
-                    editable(row, col)
+                    col.id === 'internet' && row.id !== 'lan'
+                        ? internetLink(row, cell, 'cw-map-link', ...content, h('span', { class: 'cw-sr-only' }, t('Open the network %s', row.name)))
+                        : editable(row, col)
                         ? h('button', {
                             type: 'button', class: 'cw-map-button', onclick: () => cellEditor(data, row, col, cell),
                             'aria-label': t('%s → %s: %s. Change', row.name, col.name, cell.note ? `${cellWords(cell)}, ${cell.note}` : cellWords(cell)),
@@ -238,7 +251,10 @@ function mapList(data) {
         return h('li', null, h('strong', null, row.name),
             h('p', null, t('Can reach: %s', reach.length ? words(reach, row.cells).join(', ') : t('nothing'))),
             h('p', null, t('Can be reached from: %s', from.length ? from.map((r) => mark(r.name, r.cells[row.id])).join(', ') : t('nobody'))),
-            row.cells.internet?.safety === 'paused' ? h('p', { class: 'cw-map-paused' }, t('Internet: %s', row.cells.internet.text)) : null);
+            row.id !== 'lan' && row.cells.internet
+                ? h('p', { class: row.cells.internet.safety === 'paused' ? 'cw-map-paused' : null }, internetLink(row, row.cells.internet, 'cw-link',
+                    t('Internet: %s — open the network', row.cells.internet.text || cellWords(row.cells.internet))))
+                : row.cells.internet?.safety === 'paused' ? h('p', { class: 'cw-map-paused' }, t('Internet: %s', row.cells.internet.text)) : null);
     }));
 }
 

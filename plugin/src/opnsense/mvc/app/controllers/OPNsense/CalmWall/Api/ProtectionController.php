@@ -16,8 +16,8 @@ use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
 /**
- * Emergency stop and pause: only the stop/pause rules are applied, never other pending changes.
- * Never refused: while the engine is busy the router queues it.
+ * Emergency stop and pause: only the stop/pause rules are applied, never other pending changes;
+ * never refused: while the engine is busy the router queues it
  */
 class ProtectionController extends ApiControllerBase
 {

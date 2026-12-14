@@ -1,5 +1,5 @@
 /*
- * Events. Filled by the engine.
+ * Events; filled by the engine
  */
 import { h, word } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

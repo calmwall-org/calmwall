@@ -27,7 +27,7 @@ use OPNsense\Core\Config;
 
 /**
  * add/set/del change only the desired state (CalmWall model); "apply" runs the engine through
- * configd (scripts/calmwall/apply.php), "plan" is its dry run.
+ * configd (scripts/calmwall/apply.php), "plan" is its dry run
  */
 class NetworksController extends ApiMutableModelControllerBase
 {
@@ -74,7 +74,7 @@ class NetworksController extends ApiMutableModelControllerBase
 
     /**
      * GET networks/info/{uuid}: plain values (no OPNsense option lists) + plain-language meta,
-     * for the CalmWall app and any other API client.
+     * for the CalmWall app and any other API client
      */
     public function infoAction($uuid = null)
     {
@@ -97,7 +97,19 @@ class NetworksController extends ApiMutableModelControllerBase
             'devices' => count(array_filter(\OPNsense\CalmWall\Adapter\Stats::online(false), fn($d) => $d['network'] === $uuid && $d['online'])),
             'ids' => $ids !== null ? array_intersect_key($ids, array_flip(['tone', 'checked', 'line', 'short'])) : null,
             // the level in use: the network's own, or the router-wide one it follows
-            'dns_filter_in_use' => (string)\OPNsense\CalmWall\Engine\Filters::effective($net, $settings)['dns_filter']], $net, self::meta($net))];
+            'dns_filter_in_use' => $level = (string)\OPNsense\CalmWall\Engine\Filters::effective($net, $settings)['dns_filter'],
+            'dns_count' => ($count = self::dnsCount($net, $level, $settings, $all, $facts))[0],
+            'dns_count_pending' => $count['pending']],
+            $net, self::meta($net))];
+    }
+
+    /** its Kids lists or own exceptions make its own list, so its number can differ from the DNS page's */
+    private static function dnsCount(array $net, string $level, array $settings, array $all, array $facts): array
+    {
+        $with = ($net['template'] ?? '') === 'kids' ? 'kids'
+            : (!empty($net['dns_own']) && \OPNsense\CalmWall\Engine\Filters::domains((string)$net['dns_allow']) !== [] ? 'exceptions' : '');
+        return \OPNsense\CalmWall\Adapter\Dnsbl::countLines([[$level !== 'off' ? (string)$net['subnet'] : null, $with]],
+            Planner::filterSources($settings, $all, $facts));
     }
 
     private static function meta(array $net): array
@@ -225,8 +237,8 @@ class NetworksController extends ApiMutableModelControllerBase
     }
 
     /**
-     * What "Own DNS filter settings" costs this network: the memory of the DNS filter policies with
-     * them minus without them (measured numbers; shared lists count once). Empty when it is off.
+     * what "Own DNS filter settings" costs this network: the memory of the DNS filter policies with
+     * them minus without them (measured numbers; shared lists count once); empty when it is off
      */
     private static function ownCost(string $uuid, array $networks, array $settings, array $facts): string
     {
@@ -272,10 +284,7 @@ class NetworksController extends ApiMutableModelControllerBase
         return ['exceptions' => $exceptions, 'reservations' => $reservations];
     }
 
-    /**
-     * Build the network a form describes inside the (unsaved) model and validate it.
-     * @return array [node|null, validation result]
-     */
+    /** build the network a form describes inside the (unsaved) model and validate it */
     private function candidate(): array
     {
         if (!$this->request->isPost()) {
@@ -300,9 +309,7 @@ class NetworksController extends ApiMutableModelControllerBase
         return [$node, $this->validate($node, 'network')];
     }
 
-    /**
-     * New networks: fill level and toggles from the template where the request does not set them.
-     */
+    /** new networks: fill level and toggles from the template where the request does not set them */
     private function withTemplateDefaults(array $data, bool $isNew): array
     {
         $template = (string)($data['template'] ?? '');
@@ -411,7 +418,7 @@ class NetworksController extends ApiMutableModelControllerBase
 
     /**
      * POST networks/end_again: "End open connections again" where an apply or stop said that some
-     * could not be ended. Only ends connections the rules in place already block.
+     * could not be ended; only ends connections the rules in place already block
      */
     public function endAgainAction()
     {
@@ -450,7 +457,7 @@ class NetworksController extends ApiMutableModelControllerBase
 
     /**
      * GET networks/repair_preview: CalmWall rules changed or deleted outside CalmWall, and what
-     * Repair would do. Nothing is changed.
+     * Repair would do; nothing is changed
      */
     public function repairPreviewAction()
     {
@@ -494,9 +501,7 @@ class NetworksController extends ApiMutableModelControllerBase
         return $this->engine('repair', 600);
     }
 
-    /**
-     * add pre-flight checks to the standard field validation of add/set
-     */
+    /** add pre-flight checks to the standard field validation of add/set */
     protected function validate($node = null, $prefix = null, $validateFullModel = false)
     {
         $result = parent::validate($node, $prefix, $validateFullModel);
@@ -524,8 +529,8 @@ class NetworksController extends ApiMutableModelControllerBase
     }
 
     /**
-     * Suggestion for a new network; with ?template=<id> the tag of that template
-     * (AddressPlan::TEMPLATE_TAGS), skipping tags and subnets already in use.
+     * suggestion for a new network; with ?template=<id> the tag of that template
+     * (AddressPlan::TEMPLATE_TAGS), skipping tags and subnets already in use
      */
     private function suggestion(): array
     {

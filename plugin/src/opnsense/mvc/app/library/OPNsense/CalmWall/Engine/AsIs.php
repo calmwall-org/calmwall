@@ -8,12 +8,12 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * View only: the router's networks and firewall rules as OPNsense has them, shown read-only. No
- * interpretation (no access map): the table is OPNsense's own, with names instead of keys.
+ * View only: the router's networks and firewall rules as OPNsense has them, shown read-only; no
+ * interpretation (no access map): the table is OPNsense's own, with names instead of keys
  */
 final class AsIs
 {
-    /** interface key => the name the person gave it */
+    /** interface key => the name the user gave it */
     public static function names(array $facts): array
     {
         $out = [];
@@ -23,10 +23,7 @@ final class AsIs
         return $out;
     }
 
-    /**
-     * One card per network of the home (assigned, on, not the internet side).
-     * @param array $dhcp ['isc' => key => [from, to], 'kea' => [[subnet, pools], ...]]
-     */
+    /** one card per network of the home (assigned, on, not the internet side) */
     public static function networks(array $facts, array $dhcp): array
     {
         $names = self::names($facts);
@@ -77,11 +74,7 @@ final class AsIs
         return array_values(array_unique($out));
     }
 
-    /**
-     * A rule as a row of OPNsense's table.
-     * @param array $r ['sequence', 'enabled', 'action', 'interface' (csv), 'direction', 'ipprotocol',
-     *   'protocol', 'source_net', 'source_not', 'destination_net', 'destination_not', 'destination_port', 'description']
-     */
+    /** a rule as a row of OPNsense's table */
     public static function rule(array $r, array $names): array
     {
         $ifs = array_values(array_filter(explode(',', (string)$r['interface']), 'strlen'));

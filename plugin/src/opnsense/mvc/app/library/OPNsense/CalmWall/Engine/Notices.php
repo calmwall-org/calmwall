@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Update notices: reminders, not nagging. Pure, `now` passed in.
- * A skipped OPNsense security update still comes back at +3 and +7 days; Health warns from +14.
+ * update notices: reminders, not nagging; pure, `now` passed in;
+ * a skipped OPNsense security update still comes back at +3 and +7 days; Health warns from +14
  */
 final class Notices
 {
@@ -50,7 +50,6 @@ final class Notices
         return $due;
     }
 
-    /** @return array[] notices for Overview: ['key', 'version', 'security', 'reminder' (days or 0)] */
     public static function visible(array $state, array $rows, int $now): array
     {
         $out = [];

@@ -9,7 +9,7 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * DNS filter levels per network on Unbound's own blocklists: one policy per distinct list set,
- * so shared lists sit in memory once. Pure.
+ * so shared lists sit in memory once; pure
  */
 final class Filters
 {
@@ -19,7 +19,7 @@ final class Filters
     public const LISTS = [
         'off' => [],
         'malware' => ['hgz013'],                   // HaGeZi Threat Intelligence mini
-        'light' => ['hgz001', 'hgz013'],           // Multi Light + TIF mini
+        'light' => ['hgz001', 'hgz013'],           // multi Light + TIF mini
         'balanced' => ['hgz003', 'hgz012', 'hgz014'], // Pro + TIF medium + bypass (TIF full alone is ~1.5 M names)
         'strict' => ['hgz005', 'hgz011', 'hgz014'],   // Pro++ + TIF full + bypass
     ];
@@ -32,18 +32,18 @@ final class Filters
     public const FORCE_DNS = ['hgz014'];
     /** Kids: adult content (OISD NSFW) + HaGeZi "Safesearch not supported" */
     public const KIDS = ['oisd2', 'hgz015'];
-    /** measured on OPNsense 26.7.9_3, shown to the person: level => [entries, extra Unbound MB] */
+    /** measured on OPNsense 26.7.9_3: level => [names, extra Unbound MB]; the memory hint and the RAM guard use the MB */
     public const MEASURED = [
         'malware' => [189692, 145],
         'light' => [262064, 203],
-        'balanced' => [542903, 414],    // TIF medium; with TIF full it was 1 690 395 / 1167 MB
+        'balanced' => [542903, 414],    // TIF medium; TIF full would be 1 690 395 / 1167 MB
         'strict' => [1713788, 1188],
     ];
     /** what the Kids lists add on top of the network's level: [entries, extra MB] (measured like MEASURED) */
     public const KIDS_MEASURED = [487353, 319]; // Kids on Balanced 1 030 256 / +733 MB, minus Balanced
     /**
-     * A second policy with the same lists but another allowlist holds the names again: measured
-     * +283 MB for a second Balanced next to the first (+414 MB), so about 0.68 of the level.
+     * a second policy with the same lists but another allowlist holds the names again: measured
+     * +283 MB for a second Balanced next to the first (+414 MB), so about 0.68 of the level
      */
     public const COPY_SHARE = 0.68;
     /** a level may use at most this share of the router's memory (RAM guard) */
@@ -65,18 +65,35 @@ final class Filters
         return $mb >= 1024 ? Text::t('%s GB', number_format($mb / 1024, 1)) : Text::t('%d MB', $mb);
     }
 
-    /** the choices for the UI: name, line, entries, memory, and whether it fits this router */
+    /** the choices for the UI: name, line, "about N names" (FilterSizes), memory, and whether it fits this router */
     public static function choices(int $ramMb): array
     {
         $out = [];
         foreach (self::LEVELS as $level) {
-            [$entries, $mb] = self::MEASURED[$level] ?? [0, 0];
+            $mb = self::MEASURED[$level][1] ?? 0;
             $out[] = ['id' => $level, 'name' => self::levelName($level), 'line' => self::levelLine($level),
-                'entries' => $entries, 'memory' => $mb > 0 ? self::size($mb) : '', 'problem' => self::ramProblem($level, $ramMb),
+                'about' => self::roughly(FilterSizes::LEVELS[$level] ?? 0), 'memory' => $mb > 0 ? self::size($mb) : '', 'problem' => self::ramProblem($level, $ramMb),
                 // a Kids network also loads the Kids lists
                 'problem_kids' => self::ramProblem($level, $ramMb, true)];
         }
         return $out;
+    }
+
+    /** three significant digits: the website's count is a week old and counts a little differently */
+    public static function roughly(int $n): int
+    {
+        return $n < 1000 ? $n : (int)round($n, 2 - (int)floor(log10($n)));
+    }
+
+    /** what a filter policy is built from: lists and own domains, sorted (the count shows only while they match) */
+    public static function builtFrom(array $fields): string
+    {
+        $part = function (string $v): string {
+            $p = array_filter(array_map('trim', preg_split('/[,\n]/', $v)), fn($x) => $x !== '');
+            sort($p);
+            return implode(',', $p);
+        };
+        return implode('|', array_map(fn($f) => $part((string)($fields[$f] ?? '')), ['type', 'lists', 'allowlists', 'wildcards']));
     }
 
     /** Kids: what its extra lists add, for the form ("plus about 0.5 M entries, 300 MB") */
@@ -215,11 +232,10 @@ final class Filters
     }
 
     /**
-     * The DNS card's filter line must not hide differences:
+     * the DNS card's filter line must not hide differences:
      * "Filter: Balanced in 3 networks · Guests: Strict (own settings)"
-     * @return array [all on, line, how many networks are off]
      */
-    public static function summary(array $settings, array $networks): array
+    public static function summary(array $settings, array $networks, ?string $count = null): array
     {
         $F = self::class;
         $rows = [['name' => Text::t('LAN'), 'own' => !empty($settings['lan_dns_own']), 'level' => (string)$F::lan($settings)['dns_filter']]];
@@ -243,6 +259,7 @@ final class Filters
             $parts[] = count($shared) === $total
                 ? Text::n('Filter: %2$s in %1$d network', 'Filter: %2$s in all %1$d networks', $total, $level)
                 : Text::n('Filter: %2$s in %1$d network', 'Filter: %2$s in %1$d networks', count($shared), $level);
+            $parts[] = $count;
         }
         if ($own !== [] && !$routerWide && count(array_unique(array_column($own, 'level'))) === 1) {
             // no router-wide settings: every network has its own, all the same level
@@ -255,7 +272,7 @@ final class Filters
                     : Text::t('%s: %s (own settings)', $r['name'], $F::levelName($r['level']));
             }
         }
-        return [$off === 0, implode(' · ', $parts), $off];
+        return [$off === 0, implode(' · ', array_filter($parts, fn($p) => $p !== null)), $off];
     }
 
     /** "Router-wide" or "Own: Strict" (DNS page, network list) */
@@ -268,10 +285,8 @@ final class Filters
     }
 
     /**
-     * Migration to router-wide settings: the most common combination of level and lists
-     * among the LAN and the networks (the LAN wins a tie, then the first network).
-     * @param array $nets [id => network-like array with dns_filter, dns_allow, dns_block], LAN first
-     * @return array ['dns_filter', 'dns_allow', 'dns_block'] normalised
+     * migration to router-wide settings: the most common combination of level and lists
+     * among the LAN and the networks (the LAN wins a tie, then the first network)
      */
     public static function mostCommon(array $nets): array
     {
@@ -309,12 +324,7 @@ final class Filters
         return (int)array_sum(array_column($policies, 'mb'));
     }
 
-    /**
-     * "Check a domain": the answer in plain words for one network.
-     * @param array $net what the network uses (effective()), with 'name'
-     * @param ?array $match OPNsense's answer (unbound/diagnostics/test_blocklist), null when not asked
-     * @return array ['result' => allowed|blocked|open, 'line', 'why', 'can_allow' (the Always allow button)]
-     */
+    /** "Check a domain": the answer in plain words for one network */
     public static function checkAnswer(string $domain, array $net, ?array $match): array
     {
         $name = (string)($net['name'] ?? '');
@@ -359,7 +369,7 @@ final class Filters
                 : Text::t('By the "%s" level.', self::levelName((string)$net['dns_filter']))];
     }
 
-    /** "ads.example.com" from what the person typed ("https://Ads.Example.com/x" too); null if it is not a name */
+    /** "ads.example.com" from what the user typed ("https://Ads.Example.com/x" too); null if it is not a name */
     public static function domainFrom(string $typed): ?string
     {
         $d = strtolower(trim($typed));
@@ -436,8 +446,8 @@ final class Filters
     }
 
     /**
-     * No domain in both lists or under one of the other list: OPNsense checks the allowlist per
-     * policy, so the result would depend on the order of the policies.
+     * no domain in both lists or under one of the other list: OPNsense checks the allowlist per
+     * policy, so the result would depend on the order of the policies
      */
     public static function listProblem(string $allow, string $block): ?string
     {
@@ -462,7 +472,7 @@ final class Filters
 
     /**
      * OPNsense matches allowlist regexes from the start of the name: "(.*\.)?example\.com$" is the
-     * domain and its subdomains, never "example.com.evil.net" or "badexample.com".
+     * domain and its subdomains, never "example.com.evil.net" or "badexample.com"
      */
     public static function allowPattern(string $domain): string
     {
@@ -496,9 +506,7 @@ final class Filters
 
     /**
      * Always-block policies are separate and hold only the typed names, so they never copy the big
-     * lists; a different allowlist does need its own copy.
-     * @param array $sources [id => ['name', 'subnet', 'net' => network array]] (live networks + the LAN)
-     * @return array [key => ['network' => null, 'about' => [ids], 'step', 'fields']]
+     * lists; a different allowlist does need its own copy
      */
     public static function desired(array $sources, string $suffix = ''): array
     {
@@ -550,7 +558,7 @@ final class Filters
 
     /**
      * NXDOMAIN makes Apple devices drop Private Relay; OPNsense checks the policy with the smallest
-     * networks first, so pieces one size smaller win over the DoH list's 0.0.0.0 answer.
+     * networks first, so pieces one size smaller win over the DoH list's 0.0.0.0 answer
      */
     private static function relay(array $sources, array $policies): array
     {
@@ -659,8 +667,7 @@ final class Filters
 
     /**
      * OPNsense wants equally sized networks in one policy, and a second policy costs the memory
-     * twice: 10.57.1.0/24 next to a /25 -> 10.57.1.0/25 + 10.57.1.128/25.
-     * @return string[]|null sorted networks, or null when that needs more than 256 pieces
+     * twice: 10.57.1.0/24 next to a /25 -> 10.57.1.0/25 + 10.57.1.128/25
      */
     public static function equalSized(array $nets): ?array
     {

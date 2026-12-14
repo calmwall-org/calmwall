@@ -69,6 +69,9 @@ After the install, SSH is off and the router's page answers only on the LAN port
 5. CalmWall's setup starts. If this OPNsense is too old for CalmWall, it first asks you to update
    OPNsense. After the welcome it asks you to protect the router login, then about your networks.
    See [The setup wizard](setup.md) for the rest.
+6. From then on, logging in at the router's plain address (without `/ui/calmwall`) opens CalmWall. To open
+   OPNsense's dashboard after login instead, change root's landing page in OPNsense under
+   System › Access › Users.
 
 ## If something goes wrong
 

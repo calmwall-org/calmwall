@@ -10,6 +10,9 @@ fi
 # (waits for the engine lock, so after the rollback above)
 /usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php lease_boot
 
+# CalmWall on a router installed from its image: root's first page after login
+/usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php landing
+
 # CalmWall Active Protection: a change the restart cut off is finished, and Off / Stop / Pause
 # that waited run (both wait for the engine lock, so after the rollback above)
 /usr/sbin/daemon -f /usr/local/opnsense/scripts/calmwall/apply.php ids_job_boot

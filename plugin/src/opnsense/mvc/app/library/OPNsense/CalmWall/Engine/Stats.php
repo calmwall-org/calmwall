@@ -9,8 +9,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Monitoring numbers for the Overview and the Protection page.
- * Pure: the Adapter reads OPNsense, this only computes.
+ * monitoring numbers for the Overview and the Protection page;
+ * pure: the Adapter reads OPNsense, this only computes
  */
 final class Stats
 {
@@ -58,8 +58,8 @@ final class Stats
     }
 
     /**
-     * Rate (per second) rows -> total since $from: each row covers the $step seconds before its
-     * time; unknown rows count 0. A row that starts before $from counts only its part after it.
+     * rate (per second) rows -> total since $from: each row covers the $step seconds before its
+     * time; unknown rows count 0; a row that starts before $from counts only its part after it
      */
     public static function total(array $fetch, array $names, int $from, int $step, ?int $until = null): float
     {
@@ -79,7 +79,7 @@ final class Stats
 
     /**
      * [down, up] bytes this month: the finished days from the hourly archive + today as counted for
-     * "today" (the hourly archive lags behind by its open hour), so the month is never less than today.
+     * "today" (the hourly archive lags behind by its open hour), so the month is never less than today
      */
     public static function monthTotal(array $hourly, int $monthStart, int $dayStart, array $dayTotal): array
     {
@@ -119,8 +119,8 @@ final class Stats
     }
 
     /**
-     * A sysctl temperature ("46.0C") -> degrees, or null when it is no real reading: without a sensor
-     * some boards report 0 K ("-273.1C").
+     * a sysctl temperature ("46.0C") -> degrees, or null when it is no real reading: without a sensor
+     * some boards report 0 K ("-273.1C")
      */
     public static function celsius(string $sysctl): ?float
     {
@@ -138,8 +138,8 @@ final class Stats
     }
 
     /**
-     * Start of the traffic month: the most recent day $day (1-28) at midnight ("month starts on
-     * day N"), local time.
+     * start of the traffic month: the most recent day $day (1-28) at midnight ("month starts on
+     * day N"), local time
      */
     public static function monthStart(int $now, int $day): int
     {
@@ -154,8 +154,8 @@ final class Stats
     }
 
     /**
-     * pfctl -vvsI -> device => ['cleared', 'bytes' (in + out), 'in', 'out', 'blocked' packets in], IPv4 + IPv6.
-     * Read directly: OPNsense's RRD takes a re-created interface for a 32-bit wrap and adds ~4 GB.
+     * pfctl -vvsI -> device => ['cleared', 'bytes' (in + out), 'in', 'out', 'blocked' packets in], IPv4 + IPv6;
+     * read directly: OPNsense's RRD takes a re-created interface for a 32-bit wrap and adds ~4 GB
      */
     public static function parsePfInterfaces(string $out): array
     {
@@ -178,10 +178,8 @@ final class Stats
     }
 
     /**
-     * $state = ifname => dayCounter state + 'dev', 'cleared'. A new device or "Cleared" time is a
-     * re-created interface: counted from 0 again, never as a wrap.
-     * @param array $counters parsePfInterfaces()
-     * @param array $ifaces ifname => device
+     * $state = ifname => dayCounter state + 'dev', 'cleared'; a new device or "Cleared" time is a
+     * re-created interface: counted from 0 again, never as a wrap
      */
     public static function interfacesToday(array $state, array $counters, array $ifaces, int $dayStart, string $field = 'bytes'): array
     {
@@ -203,8 +201,8 @@ final class Stats
     }
 
     /**
-     * A counter that restarts at 0 with its service (Unbound's total.num.queries), counted per day.
-     * $state = ['day' => midnight, 'today' => counted so far, 'last' => last reading]; 'today' is the answer.
+     * a counter that restarts at 0 with its service (Unbound's total.num.queries), counted per day;
+     * $state = ['day' => midnight, 'today' => counted so far, 'last' => last reading]; 'today' is the answer
      */
     public static function dayCounter(array $state, int $reading, int $dayStart): array
     {
@@ -222,8 +220,8 @@ final class Stats
     }
 
     /**
-     * Share of the time the internet answered, from the gateway monitor's loss column (percent):
-     * a step with 100 % loss is "down". null when nothing was measured.
+     * share of the time the internet answered, from the gateway monitor's loss column (percent):
+     * a step with 100 % loss is "down". null when nothing was measured
      */
     public static function upShare(array $fetch, string $lossName = 'loss'): ?float
     {

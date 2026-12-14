@@ -23,7 +23,7 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** Firewall page: access map and exceptions. Saving does not apply; the app then runs networks/apply. */
+/** Firewall page: access map and exceptions; saving does not apply; the app then runs networks/apply */
 class FirewallController extends ApiControllerBase
 {
     use ApplyAfterSave;

@@ -1,12 +1,12 @@
 /*
  * Protection: Active Protection, the router's load while it works, the threat lists and scan
- * protection per network.
+ * protection per network
  */
 import { h } from 'cw/dom.js';
 import { t, tn } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
 import { card, idsChoices, loading, notice, pageHeader } from 'cw/ui.js';
-import { threatCard } from 'cw/screens/threats.js';
+import { threatCard, threatLine, threatUpdater } from 'cw/screens/threats.js';
 import { idsCard, statusLine } from 'cw/screens/ids.js';
 import { advancedOnly, isSimple, simpleOnly } from 'cw/mode.js';
 import { toast } from 'cw/toast.js';
@@ -54,7 +54,7 @@ function scanCard(rows) {
 
 /**
  * Simple mode: two switches that apply at once, the same settings as the Advanced cards (the
- * router-wide DNS filter level and Active Protection in Block mode on the home side).
+ * router-wide DNS filter level and Active Protection in Block mode on the home side)
  */
 async function simpleCard() {
     const [dns, ids] = await Promise.all([api('dns/get'), api('ids/get')]);
@@ -125,13 +125,17 @@ async function simpleCard() {
 
 export async function render(el) {
     el.replaceChildren(loading());
-    const [ids, threats, statsRes, list, simple] = await Promise.all([idsCard(), threatCard(),
-        api('overview/stats').catch(() => null), api('networks/search'), isSimple() ? simpleCard() : null]);
+    // one answer and one updater for the card and Simple mode's line
+    const threatGet = api('threats/get').catch(() => null);
+    const updater = threatUpdater();
+    const [ids, threats, statsRes, list, simple, threatData] = await Promise.all([idsCard(), threatGet.then((d) => threatCard(d, updater)),
+        api('overview/stats').catch(() => null), api('networks/search'), isSimple() ? simpleCard() : null, threatGet]);
     el.replaceChildren(...[
         pageHeader(t('Protection'), isSimple()
             ? t('Two switches keep threats and ads out of your home. The details are in Advanced mode.')
             : t('What keeps threats out of your home: Active Protection checks the traffic, the threat lists block known bad addresses, scan protection stops devices that probe your networks.')),
         simple,
+        isSimple() ? threatLine(threatData, updater) : null,
         advancedOnly(ids),
         advancedOnly(loadCard(statsRes && statsRes.status === 'ok' ? statsRes : null)),
         advancedOnly(threats),

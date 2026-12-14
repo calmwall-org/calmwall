@@ -7,7 +7,7 @@
  */
 
 
-/* CalmWall and OPNsense updates, called by configd, cron, the boot hook and update.sh. Prints one JSON object. */
+/* CalmWall and OPNsense updates, called by configd, cron, the boot hook and update.sh; prints one JSON object */
 
 require_once('script/load_phalcon.php');
 

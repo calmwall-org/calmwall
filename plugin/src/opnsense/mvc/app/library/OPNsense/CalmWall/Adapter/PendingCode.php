@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * The two-step secret being set up for one session. Every guess runs under an exclusive lock, so
- * parallel requests cannot get more tries than allowed.
+ * the two-step secret being set up for one session; every guess runs under an exclusive lock, so
+ * parallel requests cannot get more tries than allowed
  */
 final class PendingCode
 {
@@ -48,10 +48,6 @@ final class PendingCode
         @unlink($this->file . '.lock');
     }
 
-    /**
-     * @param callable(string $seed): bool $right
-     * @return string expired|too_many|wrong|ok
-     */
     public function guess(callable $right, int $maxTries): string
     {
         if (!RootFile::privateDir(dirname($this->file))) {

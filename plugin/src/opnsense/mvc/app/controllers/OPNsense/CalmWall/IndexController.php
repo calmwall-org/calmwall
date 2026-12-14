@@ -12,8 +12,8 @@ use OPNsense\CalmWall\Engine\Csp;
 use OPNsense\CalmWall\Ui\UiStrings;
 
 /**
- * The CalmWall app (/ui/calmwall): its own full page inside the OPNsense GUI session;
- * login, ACL and CSRF come from OPNsense.
+ * the CalmWall app (/ui/calmwall): its own full page inside the OPNsense GUI session;
+ * login, ACL and CSRF come from OPNsense
  */
 class IndexController extends \OPNsense\Base\IndexController
 {

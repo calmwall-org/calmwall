@@ -1,6 +1,6 @@
 /*
- * The confirm window after a change: a request that gets through over a new connection keeps the
- * change; when none does for 2 minutes, the router undoes it by itself.
+ * the confirm window after a change: a request that gets through over a new connection keeps the
+ * change; when none does for 2 minutes, the router undoes it by itself
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -27,8 +27,8 @@ async function tryConfirm(id) {
 }
 
 /**
- * Resolves true only when the change is confirmed. When it was undone (or is no longer known),
- * the page says so and never resolves (the person reloads).
+ * resolves true only when the change is confirmed; when it was undone (or is no longer known),
+ * the page says so and never resolves (the user reloads)
  */
 export function waitForConfirm(c) {
     if (active) {
@@ -55,7 +55,7 @@ function loginBox(c) {
         class: 'cw-confirm-login',
         button: t('Log in again'),
         returnTo: location.hash.startsWith('#/setup') ? location.hash : '#/security',
-        // a warning to read (the console and SSH password did not follow): the person clicks on
+        // a warning to read (the console and SSH password did not follow): the user clicks on
         after: c.warning ? 0 : LOGIN_AFTER,
     });
     return new Promise(() => {}); // this session ends; the new login confirms (resumePending)

@@ -1,6 +1,6 @@
 /*
  * "Checking the change…": opens in the click, because the router's pre-flight can take 10-15 s
- * before the confirm window or the Protection job's window takes over.
+ * before the confirm window or the Protection job's window takes over
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

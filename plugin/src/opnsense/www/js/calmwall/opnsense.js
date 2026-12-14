@@ -1,7 +1,6 @@
 /*
- * "Open full OPNsense ↗": a confirm first. Expert mode: changes to
- * CalmWall objects there are detected and shown on the Health screen. "Don't show again" is
- * remembered in this browser only (localStorage); the app works when storage is blocked.
+ * "Open full OPNsense ↗": a confirm first, since changes to CalmWall objects there show on Health;
+ * "Don't show again" is kept in this browser only, and the app works when storage is blocked
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

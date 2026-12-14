@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The Firewall page's access map, built from the same settings as the rules (one source of truth).
- * Colours show safety: each cell is compared with what the network's type intends.
+ * the Firewall page's access map, built from the same settings as the rules (one source of truth);
+ * colours show safety: each cell is compared with what the network's type intends
  */
 final class AccessMap
 {
@@ -63,7 +63,7 @@ final class AccessMap
     /** more names than this: a count ("4 of 6 networks") */
     private const NAMES = 3;
 
-    /** Emergency stop and pause are left out: they have their own banners. */
+    /** Emergency stop and pause are left out: they have their own banners */
     public static function lanSummary(array $settings, array $networks): string
     {
         $calm = array_map(fn($n) => array_merge($n, ['paused' => false]), $networks);
@@ -111,13 +111,13 @@ final class AccessMap
             $cells = [];
 
             if ($stop) {
-                $cells['internet'] = self::cell('blocked', Text::t('Emergency stop'), [$s === 'lan' ? 'lan:stop' : "$s:stop"]);
+                $cells['internet'] = self::cell('blocked', Text::t('Emergency stop'), [$s === 'lan' ? 'lan:stop' : "$s:stop"]) + ['why' => 'stop'];
             } elseif (!empty($net['paused'])) {
-                $cells['internet'] = self::cell('blocked', Text::t('Paused'), ["$s:pause"]);
+                $cells['internet'] = self::cell('blocked', Text::t('Paused'), ["$s:pause"]) + ['why' => 'pause'];
             } elseif (($net['access_level'] ?? '') === 'offline') {
-                $cells['internet'] = self::cell('blocked', '', ["$s:internet"]);
+                $cells['internet'] = self::cell('blocked', '', ["$s:internet"]) + ['why' => 'level'];
             } else {
-                $cells['internet'] = self::cell('allowed', '', $s === 'lan' ? [] : ["$s:internet"]);
+                $cells['internet'] = self::cell('allowed', '', $s === 'lan' ? [] : ["$s:internet"]) + ['why' => 'allowed'];
             }
 
             if ($s !== 'lan' && !empty($net['block_admin'])) {

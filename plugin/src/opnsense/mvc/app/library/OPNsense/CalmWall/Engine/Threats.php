@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Threat IP lists: "[CalmWall]" URL table aliases that OPNsense downloads and refreshes itself.
- * Pure. The DoH list is part of Force DNS; the person's own public DNS servers stay allowed.
+ * threat IP lists: "[CalmWall]" URL table aliases that OPNsense downloads and refreshes itself;
+ * pure; the DoH list is part of Force DNS; the person's own public DNS servers stay allowed
  */
 final class Threats
 {
@@ -24,13 +24,13 @@ final class Threats
     public const SEQ_DOH_PASS = 388;
     public const SEQ_DOH = 389;
     /**
-     * Apple's 17.0.0.0/8 serves many Apple services. An alias exclusion ("!17.0.0.0/8") does not work:
-     * pf prefers the list's longer /32 entries, so a pass rule comes first instead.
+     * Apple's 17.0.0.0/8 serves many Apple services; an alias exclusion ("!17.0.0.0/8") does not work:
+     * pf prefers the list's longer /32 entries, so a pass rule comes first instead
      */
     public const APPLE_NET = '17.0.0.0/8';
     /**
-     * Shared CDN edges serve many normal websites; Strict blocks them anyway. This pass (388) comes
-     * after the threat block (120), so a CDN address on a threat list stays blocked.
+     * shared CDN edges serve many normal websites; Strict blocks them anyway; this pass (388) comes
+     * after the threat block (120), so a CDN address on a threat list stays blocked
      */
     public const DOH_EXEMPT = 'calmwall_doh_exempt';
     public const CDN_NETS = [
@@ -55,10 +55,16 @@ final class Threats
     public const RETRY_AFTER_START = 1800;
     /** a list older than this is "not updated" on Health */
     public const STALE_SECONDS = 2 * 86400;
+    /** at most one download in this time after the last good one: Spamhaus asks for once an hour, ET answers 429 */
+    public const REFETCH_FLOOR = ['spamhaus_drop' => 3600, 'et_compromised' => 1800];
+    /** "Update lists now" runs until its lists were tried again, at most this long */
+    public const REFRESH_SECONDS = 300;
+    /** the button asks a list again only this long after a failed attempt: a source that refuses is not pressed */
+    public const FAILED_FLOOR = 300;
 
     /**
      * id => [name, what it blocks, URL, alias name, source page, kind, may be empty]
-     * kind "threat": all networks; "doh": part of Force DNS. Only a list marked "may be empty" is loaded with 0 addresses.
+     * kind "threat": all networks; "doh": part of Force DNS. Only a list marked "may be empty" is loaded with 0 addresses
      */
     public const LISTS = [
         'spamhaus_drop' => ['Spamhaus DROP', 'networks run by criminals (hijacked address ranges)',
@@ -90,12 +96,7 @@ final class Threats
         return self::LISTS[$id][0] ?? $id;
     }
 
-    /**
-     * Aliases and rules CalmWall wants for the threat lists, added to Rules::desired.
-     * @param array $sources [key => ['iface', 'name', 'owner' => uuid|null, 'net' => network array|null]]
-     *                       every live network and (key "lan") the untagged LAN
-     * @return array ['aliases' => [...], 'rules' => [...]] in the shape of Rules::desired
-     */
+    /** aliases and rules CalmWall wants for the threat lists, added to Rules::desired */
     public static function desired(array $settings, array $sources, callable $rule): array
     {
         $out = ['aliases' => [], 'rules' => []];
@@ -182,8 +183,8 @@ final class Threats
     }
 
     /**
-     * Force DNS on a network with internet. An Offline network gets no DoH rules: its passes to
-     * Apple and the CDN ranges would come before its "no internet" block.
+     * Force DNS on a network with internet; an Offline network gets no DoH rules: its passes to
+     * Apple and the CDN ranges would come before its "no internet" block
      */
     public static function usesDoh(array $net): bool
     {
@@ -200,11 +201,7 @@ final class Threats
         return false;
     }
 
-    /**
-     * @param array $tables alias => ['count', 'attempt', 'error' (last failed attempt), 'fetched', 'exists'];
-     *                      unix times, 0 = never
-     */
-    public static function status(array $settings, array $tables, int $now, bool $forceDnsAnywhere): array
+    public static function status(array $settings, array $tables, int $now, bool $forceDnsAnywhere, array $refreshing = []): array
     {
         $on = self::enabled($settings);
         $out = [];
@@ -222,10 +219,14 @@ final class Threats
                 $count === 0 && $mayBeEmpty && (int)($t['fetched'] ?? 0) >= $attempt - 120 => 'source_empty',
                 $count === 0 => $attempt <= $now && $now - $attempt < self::LOADING_SECONDS ? 'loading' : 'empty',
                 // OPNsense touches the hash file on every attempt, also a failed one
-                $error > 0 && $error >= $attempt - 120 => 'failing',
+                $error > 0 && $error >= $attempt - 120 && $error > (int)($t['fetched'] ?? 0) => 'failing',
                 $now - $attempt > self::STALE_SECONDS => 'stale',
                 default => 'ok',
             };
+            // a running refresh removed the hash file: a healthy list is "updating", any other keeps its state
+            if ($state === 'not_loaded' && isset($refreshing[$alias])) {
+                $state = in_array($refreshing[$alias], ['ok', 'stale', 'source_empty'], true) ? 'updating' : $refreshing[$alias];
+            }
             $out[] = ['id' => $id, 'name' => $name, 'what' => Text::t($what), 'page' => $page, 'kind' => $kind,
                 'enabled' => $enabled, 'state' => $state, 'entries' => $count, 'checked' => $attempt ?: null,
                 'line' => self::line($state, $count, $attempt, $now)];
@@ -233,11 +234,82 @@ final class Threats
         return $out;
     }
 
-    /** the aliases of lists in use that never got an address: what the retry after the start loads again */
-    public static function retryAliases(array $status): array
+    /** the states the retry after the start loads again: no address, or the last download failed */
+    public const RETRY_STATES = ['loading', 'empty', 'failing'];
+
+    /**
+     * what a refresh fetches, and from when each held-back list may be asked again (good-download floor;
+     * for the button also the floor after a failed attempt); $only limits it to lists in these states
+     */
+    public static function refreshPlan(array $status, array $tables, int $now, ?array $only = null): array
     {
-        return array_values(array_map(fn($l) => self::LISTS[$l['id']][3],
-            array_filter($status, fn($l) => in_array($l['state'], ['loading', 'empty'], true))));
+        $start = $skip = $wait = [];
+        foreach ($status as $l) {
+            if (in_array($l['state'], ['off', 'unused'], true) || ($only !== null && !in_array($l['state'], $only, true))) {
+                continue;
+            }
+            $alias = self::LISTS[$l['id']][3];
+            $floor = self::REFETCH_FLOOR[$l['id']] ?? 0;
+            $fetched = (int)($tables[$alias]['fetched'] ?? 0);
+            if ($floor > 0 && $fetched > 0 && $fetched <= $now && $now - $fetched < $floor) {
+                $skip[$l['id']] = $fetched + $floor;
+                continue;
+            }
+            $error = (int)($tables[$alias]['error'] ?? 0);
+            if ($only === null && $error > $fetched && $error <= $now && $now - $error < self::FAILED_FLOOR) {
+                $wait[$l['id']] = $error + self::FAILED_FLOOR;
+                continue;
+            }
+            $start[$alias] = $l['state'];
+        }
+        return ['start' => $start, 'skip' => $skip, 'wait' => $wait];
+    }
+
+    /** Simple mode's one line, from the list checked longest ago; null when no list is in use */
+    public static function summary(array $status, int $now): ?string
+    {
+        $used = array_values(array_filter($status, fn($l) => !in_array($l['state'], ['off', 'unused'], true)));
+        $checked = array_filter(array_column($used, 'checked'));
+        return match (true) {
+            $used === [] => null,
+            in_array('updating', array_column($used, 'state'), true) => Text::t('Threat lists: updating'),
+            $checked === [] => Text::t('Threat lists: not loaded yet'),
+            default => Text::t('Threat lists: checked %s ago', self::ago(max(0, $now - min($checked)))),
+        };
+    }
+
+    /** "Spamhaus DROP was downloaded at 14:05. It can be fetched again from 15:05." (times in the browser's zone) */
+    public static function skippedLine(string $id, int $next): string
+    {
+        return Text::t('%s was downloaded at %s. It can be fetched again from %s.', self::name($id),
+            Text::time($next - (self::REFETCH_FLOOR[$id] ?? 0)), Text::time($next));
+    }
+
+    /** "abuse.ch Feodo Tracker could not be downloaded at 14:05. It can be tried again from 14:10." */
+    public static function waitLine(string $id, int $next): string
+    {
+        return Text::t('%s could not be downloaded at %s. It can be tried again from %s.', self::name($id),
+            Text::time($next - self::FAILED_FLOOR), Text::time($next));
+    }
+
+    /**
+     * the lists of a running refresh (alias => state before it): until each was tried again, at most
+     * REFRESH_SECONDS. A list turned off meanwhile (not in $settings' lists) is never tried again: left out
+     */
+    public static function refreshing(?array $mark, array $tables, int $now, array $settings): array
+    {
+        $at = (int)($mark['at'] ?? 0);
+        $inUse = array_map(fn($id) => self::LISTS[$id][3], self::enabled($settings));
+        $lists = array_intersect_key(is_array($mark['lists'] ?? null) ? $mark['lists'] : [], array_flip($inUse));
+        if ($at <= 0 || $at > $now || $now - $at >= self::REFRESH_SECONDS) {
+            return [];
+        }
+        foreach (array_keys($lists) as $alias) {
+            if ((int)($tables[$alias]['attempt'] ?? 0) < $at) {
+                return $lists;
+            }
+        }
+        return [];
     }
 
     /** "1,234 addresses · checked 2 hours ago" / "Not loaded yet" / "Update failed …" */
@@ -248,6 +320,8 @@ final class Threats
             'off' => Text::t('Off'),
             'unused' => Text::t('Used only in networks with "Force router DNS"'),
             'not_loaded' => Text::t('Not loaded yet: the router downloads it shortly.'),
+            'updating' => $count === 0 ? Text::t('Updating: the router is downloading it now.')
+                : Text::t('Updating: the router is downloading it now. The last copy (%s) stays in use.', $addresses),
             'loading' => Text::t('Loading: the router is downloading it.'),
             'empty' => Text::t('Not up to date: it could not be downloaded yet. The router tries again by itself; check the internet connection.'),
             'source_empty' => Text::t('0 addresses: the list has none right now') . ' · ' . Text::t('checked %s ago', self::ago($now - $attempt)),
@@ -272,14 +346,7 @@ final class Threats
         return Text::n('%d day', '%d days', intdiv($seconds, 86400));
     }
 
-    /**
-     * Firewall log lines of the threat rules -> one event per device, list and hour.
-     * @param array $hits [['time', 'src', 'dst', 'network']] newest last
-     * @param array $listsOf callable(dst ip) -> list ids containing it
-     * @param array $seen "src|list|hour" => true (state, kept by the caller)
-     * @param array $names ip => device name (Adapter\DeviceNames)
-     * @return array [events [['network', 'message']], seen, number of contacts left out over $max]
-     */
+    /** Firewall log lines of the threat rules -> one event per device, list and hour */
     public static function events(array $hits, callable $listsOf, array $seen, array $names = [], int $max = self::MAX_EVENTS): array
     {
         $events = [];

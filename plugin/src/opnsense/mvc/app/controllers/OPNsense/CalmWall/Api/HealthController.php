@@ -14,9 +14,7 @@ use OPNsense\CalmWall\Engine\Health;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 
-/**
- * Health screen ("Check everything"): GET health/checks, POST health/unblock.
- */
+/** Health screen ("Check everything"): GET health/checks, POST health/unblock */
 class HealthController extends ApiControllerBase
 {
     use ReadOnlyGuard;

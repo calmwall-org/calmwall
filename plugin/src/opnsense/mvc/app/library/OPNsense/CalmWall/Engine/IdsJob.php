@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * A change of Active Protection, run on the router as a job (Adapter\IdsJobs). Pure. A "change" job
- * restores its settings on failure; a "follow" job (after a network change or restore) has none.
+ * a change of Active Protection, run on the router as a job (Adapter\IdsJobs); pure; a "change" job
+ * restores its settings on failure; a "follow" job (after a network change or restore) has none
  */
 final class IdsJob
 {
@@ -24,9 +24,8 @@ final class IdsJob
     public const OFF_WAIT = 600;
 
     /**
-     * The queue's runner after a wait for the engine lock: run what is wanted now? Stop and Pause
-     * run even beside a stuck apply; Off waits longer, its config write would race.
-     * @param array{protection: bool, off: bool} $w
+     * the queue's runner after a wait for the engine lock: run what is wanted now? Stop and Pause
+     * run even beside a stuck apply; Off waits longer, its config write would race
      */
     public static function runNow(array $w, bool $locked, int $waited): bool
     {
@@ -48,10 +47,7 @@ final class IdsJob
         return $job !== null && in_array($job['state'] ?? '', self::RUNNING, true);
     }
 
-    /**
-     * What the cron or the boot hook does with a job whose process is gone.
-     * @return string none | expire (queued, never started: nothing changed) | recover
-     */
+    /** what the cron or the boot hook does with a job whose process is gone */
     public static function orphan(?array $job, bool $alive, float $up, bool $boot): string
     {
         if (!self::running($job) || $alive) {
@@ -63,14 +59,7 @@ final class IdsJob
         return 'recover';
     }
 
-    /**
-     * The watchdog's verdict on the Suricata the change step started.
-     * @param array $watch IdsWatch::facts(): result, checked
-     * @param int $stepEnd wall clock at the end of the change step: older stamps do not count
-     * @param bool $fallbackOn warnings only was on when the step ended: the watchdog then says
-     *   "fallback" for a healthy Suricata
-     * @return string wait | ok | the reason of a failure
-     */
+    /** the watchdog's verdict on the Suricata the change step started */
     public static function verdict(array $watch, int $stepEnd, float $waited, bool $fallbackOn = false): string
     {
         $fresh = (int)($watch['checked'] ?? 0) > $stepEnd;
@@ -122,8 +111,8 @@ final class IdsJob
     }
 
     /**
-     * The page's view of a job: the progress steps while it runs, the result with OK at the end.
-     * $now: IdsStatus::view()['line'], the watchdog's line for a failure that left it not working.
+     * the page's view of a job: the progress steps while it runs, the result with OK at the end;
+     * $now: IdsStatus::view()['line'], the watchdog's line for a failure that left it not working
      */
     public static function view(?array $job): ?array
     {
@@ -160,18 +149,14 @@ final class IdsJob
             'summary' => (string)($job['summary'] ?? '')];
     }
 
-    /** a follow job that fails for the same reason as the last one the person saw: said once only */
+    /** a follow job that fails for the same reason as the last one the user saw: said once only */
     public static function sameFailure(?array $last, string $reason): bool
     {
         return $last !== null && ($last['kind'] ?? '') === 'follow' && ($last['state'] ?? '') === 'follow_failed'
             && !empty($last['seen']) && (string)($last['reason'] ?? '') === $reason;
     }
 
-    /**
-     * The settings a Protection page action asks for, from the current ones.
-     * @param string $op set ({enabled, level, mode, where}) | allow ({sid, device, name}) | unallow ({sid}) | try_block
-     * @return array|null null when the request is not valid
-     */
+    /** the settings a Protection page action asks for, from the current ones */
     public static function want(string $op, array $in, array $s, int $now): ?array
     {
         $sid = (string)($in['sid'] ?? '');
@@ -204,10 +189,7 @@ final class IdsJob
         return null;
     }
 
-    /**
-     * Settings written to the config for a job: only the known fields with valid values.
-     * @return array|null null when a value is not valid
-     */
+    /** settings written to the config for a job: only the known fields with valid values */
     public static function clean(array $want): ?array
     {
         $out = [];

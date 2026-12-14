@@ -14,7 +14,7 @@ use OPNsense\CalmWall\Engine\Threats;
 
 /**
  * Events "a device tried to reach a known threat address": the threat rules are the only CalmWall
- * rules that log, found in the filter log by their pf label in /tmp/rules.debug.
+ * rules that log, found in the filter log by their pf label in /tmp/rules.debug
  */
 class ThreatWatch
 {
@@ -40,7 +40,6 @@ class ThreatWatch
         }
     }
 
-    /** @return resource|null */
     private static function lock()
     {
         $dir = dirname(self::LOCK);

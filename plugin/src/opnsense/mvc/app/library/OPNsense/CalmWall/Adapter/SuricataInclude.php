@@ -11,7 +11,7 @@ use OPNsense\Core\Backend;
 
 /**
  * OPNsense's IDS config reads every file in conf.d, so this one is there only while CalmWall
- * manages Active Protection.
+ * manages Active Protection
  */
 final class SuricataInclude
 {
@@ -38,8 +38,8 @@ final class SuricataInclude
     }
 
     /**
-     * While Active Protection is on: the file is there and named in suricata.yaml.
-     * Returns null (nothing to do), 'written', 'reloaded' or 'failed'.
+     * while Active Protection is on: the file is there and named in suricata.yaml;
+     * returns null (nothing to do), 'written', 'reloaded' or 'failed'
      */
     public static function restore(string $file = self::FILE, string $yaml = self::YAML, ?callable $reload = null): ?string
     {

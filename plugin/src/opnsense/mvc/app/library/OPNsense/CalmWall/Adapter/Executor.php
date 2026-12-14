@@ -29,8 +29,8 @@ use OPNsense\Interfaces\Vlan;
 use OPNsense\Unbound\Unbound;
 
 /**
- * Executes planner actions through the core MVC models and configd. Links to new objects land in
- * the same config save as the object, so an interrupted apply can always be continued.
+ * executes planner actions through the core MVC models and configd; links to new objects land in
+ * the same config save as the object, so an interrupted apply can always be continued
  */
 class Executor
 {
@@ -41,11 +41,8 @@ class Executor
     private const OUTPUT_ACTIONS = ['!interface list assign-opts'];
 
     private Backend $backend;
-    /** @var array log of executed actions */
     public array $log = [];
-    /** @var array uuid => technical error text (for the event log) */
     public array $details = [];
-    /** @var string[] non-OK answers of tolerated configd calls in the current action */
     private array $warnings = [];
 
     public function __construct()
@@ -61,8 +58,8 @@ class Executor
     }
 
     /**
-     * List fields cache their options per process, so interfaces made in this apply would not be
-     * valid options; reset to the declared defaults (some fields test `=== null`).
+     * list fields cache their options per process, so interfaces made in this apply would not be
+     * valid options; reset to the declared defaults (some fields test `=== null`)
      */
     public static function resetFieldCaches(): void
     {
@@ -78,10 +75,7 @@ class Executor
         }
     }
 
-    /**
-     * A failing action marks its network "error" and skips its other actions; other networks continue.
-     * @return array uuid => error message
-     */
+    /** a failing action marks its network "error" and skips its other actions; other networks continue */
     public function run(array $actions): array
     {
         $failed = [];
@@ -112,7 +106,7 @@ class Executor
                 }
             }
         }
-        // never leave our own unapplied interface changes behind (they would block the next apply)
+        // never leave CalmWall's own unapplied interface changes behind (they would block the next apply)
         if (!$todoAtStart && is_file(Facts::TODO_FILE)) {
             try {
                 $this->ifApply();
@@ -124,7 +118,7 @@ class Executor
         return $failed;
     }
 
-    /** plain words for the person, never exception text */
+    /** plain words for the user, never exception text */
     public static function plainError(string $op): string
     {
         $area = explode('.', $op)[0];
@@ -349,7 +343,7 @@ class Executor
                     if ($node === null) {
                         throw new \RuntimeException('DHCP range not found');
                     }
-                    // the setup wizard's LAN move is the one change to OPNsense's own range (the person confirmed it)
+                    // only the wizard's confirmed LAN move may change a range CalmWall did not create
                     if (!Names::isManaged((string)$node->description) && ($a['key'] ?? '') !== 'lan:move') {
                         throw new \RuntimeException('DHCP range not made by CalmWall');
                     }
@@ -657,6 +651,7 @@ class Executor
             case 'dns.dnsbl_apply':
                 // like Unbound's own "Apply" of the blocklists: the templates, then download + build
                 $this->configd('template reload OPNsense/Unbound/*');
+                Dnsbl::markApply();
                 $this->configd('unbound dnsbl', false);
                 break;
             case 'dns.setting':
@@ -830,8 +825,8 @@ class Executor
     }
 
     /**
-     * As core runInterfaceRegistration(): "!" flushes configd's 60 s cache, else a VLAN made seconds
-     * ago is not yet a valid interface option.
+     * as core runInterfaceRegistration(): "!" flushes configd's 60 s cache, else a VLAN made seconds
+     * ago is not yet a valid interface option
      */
     private function registerInterfaces(): void
     {
@@ -839,10 +834,8 @@ class Executor
         $this->configd('!interface list assign-opts', false);
     }
 
-    /** @var \DOMNode|null the IDS settings before this apply, written back when Suricata rejects the new ones */
     private $idsOld = null;
     private array $idsOldLinks = [];
-    /** @var array kinds of IDS objects written in this apply */
     private array $idsChanged = [];
 
     private function idsKeepOld(): void

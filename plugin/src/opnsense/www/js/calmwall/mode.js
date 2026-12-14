@@ -1,12 +1,12 @@
 /*
- * Simple and Advanced are one UI: a body class hides the advancedOnly parts. Also the start state:
- * a new install, and View only (a router set up by hand, which CalmWall only looks at).
+ * Simple and Advanced are one UI: a body class hides the advancedOnly parts; also the start state:
+ * a new install, and View only (a router set up by hand, which CalmWall only looks at)
  */
 import { api } from 'cw/api.js';
 import { t } from 'cw/i18n.js';
 
 // until the router says "managed" (or when it says something unknown) nothing offers a change
-const state = { setup_state: 'done', ui_mode: 'advanced', simple_offer: 'none', read_only: false, mode: 'unknown' };
+const state = { setup_state: 'done', ui_mode: 'advanced', simple_offer: 'none', read_only: false, mode: 'unknown', power: false };
 
 function paint() {
     // View only shows every part (nothing in it changes the router)
@@ -45,6 +45,8 @@ export const mode = () => state;
 export const isViewOnly = () => state.mode !== 'managed';
 export const isSimple = () => state.ui_mode === 'simple' && !isViewOnly();
 export const isNewInstall = () => state.setup_state !== 'done' && !isViewOnly();
+/** the router would let this caller restart it (an admin, no Strict security, no newer settings) */
+export const mayPower = () => state.power === true;
 
 /** the line on every page, in the wizard choice and on About while CalmWall only looks */
 export const viewOnlyLine = () => t('View only: CalmWall only shows what this router has. It changes nothing.');

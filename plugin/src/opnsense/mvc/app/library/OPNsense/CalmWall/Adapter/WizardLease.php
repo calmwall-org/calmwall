@@ -15,8 +15,8 @@ use OPNsense\Core\Config;
 use OPNsense\Dnsmasq\Dnsmasq;
 
 /**
- * The short DHCP lease while the setup wizard is open: the Dnsmasq range and the saved old lease
- * (`wizard_lease`) go in one config save.
+ * the short DHCP lease while the setup wizard is open: the Dnsmasq range and the saved old lease
+ * (`wizard_lease`) go in one config save
  */
 class WizardLease
 {

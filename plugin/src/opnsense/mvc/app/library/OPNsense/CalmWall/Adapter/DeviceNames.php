@@ -10,13 +10,9 @@ namespace OPNsense\CalmWall\Adapter;
 use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\DeviceName;
 
-/** Device names by address for threats and events: reservation, else Dnsmasq host, else lease */
+/** device names by address for threats and events: reservation, else Dnsmasq host, else lease */
 class DeviceNames
 {
-    /**
-     * @param array|null $leases Dnsmasq lease records when the caller has them already
-     * @return array ip => name
-     */
     public static function byIp(?array $leases = null): array
     {
         // weakest first, so the names the admin gave win

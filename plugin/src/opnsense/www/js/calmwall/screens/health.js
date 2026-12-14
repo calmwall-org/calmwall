@@ -1,10 +1,10 @@
 /*
  * Health ("Check everything"): every check with ✓ / ⚠ / ✕ / i and one plain
- * line of what to do. The Overview traffic light links here. Actions: Apply, Repair (with a
- * preview of what changes), Unblock (scan protection), open a network, open OPNsense.
+ * line of what to do; the Overview traffic light links here; actions: Apply, Repair (with a
+ * preview of what changes), Unblock (scan protection), open a network, open OPNsense
  */
 import { h, word } from 'cw/dom.js';
-import { t } from 'cw/i18n.js';
+import { t, tn } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
 import { card, changeButton, confirmDialog, loading, notice, pageHeader } from 'cw/ui.js';
 import { flash, refresh } from 'cw/flash.js';
@@ -26,7 +26,7 @@ export function attentionText(summary) {
 }
 
 /**
- * The Overview's status: something to look at stands alone in its colour, with what it is and a
+ * the Overview's status: something to look at stands alone in its colour, with what it is and a
  * link; the facts that hold stand in a calm strip of their own, never mixed into it
  */
 export function statusStrips(summary, facts) {
@@ -35,6 +35,21 @@ export function statusStrips(summary, facts) {
     }
     return h('div', { class: 'cw-status-strips' }, trafficLight({ ...summary, text: attentionText(summary) }, { link: true }),
         facts ? h('div', { class: 'cw-facts-strip' }, facts) : null);
+}
+
+/** the count on Health in the menu: set from the same answer as the bar, so the two never disagree */
+export function healthBadge(summary) {
+    const badge = document.querySelector('.cw-nav-badge');
+    if (!badge || !summary) {
+        return;
+    }
+    const n = Number(summary.count) || 0;
+    badge.hidden = n === 0;
+    // a screen reader hears the words, not a bare number
+    badge.replaceChildren(...(n ? [h('span', { 'aria-hidden': 'true' }, String(n)),
+        h('span', { class: 'cw-sr-only' }, tn('%s thing to look at', '%s things to look at', n))] : []));
+    badge.className = `cw-nav-badge is-${word(summary.level)}`;
+    badge.title = summary.text || '';
 }
 
 export function trafficLight(summary, { link = false, extra = '' } = {}) {
@@ -208,6 +223,7 @@ export async function render(el) {
     // problems first, notes (ⓘ) last
     const order = { fail: 0, warn: 1, ok: 2, info: 3 };
     const sorted = [...checks].sort((a, b) => order[a.status] - order[b.status]);
+    healthBadge(summary);
     el.replaceChildren(
         pageHeader(t('Health'), t('Everything CalmWall checks on your router, problems first.')),
         trafficLight(summary),

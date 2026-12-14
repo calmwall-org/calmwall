@@ -14,13 +14,12 @@ use OPNsense\CalmWall\Engine\Text;
 
 /**
  * Devices blocked by scan protection: pf table calmwall_scanners, filled by the TCP rules'
- * "overload" option and expired by OPNsense (alias "expire").
+ * "overload" option and expired by OPNsense (alias "expire")
  */
 class Scanners
 {
     public const STATE = '/var/db/calmwall/scanners.json';
 
-    /** @return array of ['ip', 'since', 'network', 'mac'] */
     public static function blocked(): array
     {
         $state = self::state();

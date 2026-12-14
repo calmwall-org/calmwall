@@ -1,7 +1,6 @@
 /*
- * Links built from data (list pages, Health actions, the router address) may only go to the app
- * itself, the router, or a web page: never a script URL. Browsers skip leading spaces and control
- * characters, so the check is on the very first characters.
+ * links built from data may only go to the app, the router or a web page, never a script URL; browsers
+ * skip leading spaces and control characters, so the check is on the very first characters
  */
 export function safeUrl(value) {
     const url = String(value);
@@ -12,8 +11,8 @@ export function safeUrl(value) {
 const BLANKS = /[\s\x00-\x1f\x7f]/;
 
 /*
- * A CalmWall API path ("networks/info/<id>?x=1"): words and ids only, never a dot segment. The
- * URL parser resolves "../" and "%2e%2e/" and the request would keep the CSRF token.
+ * a CalmWall API path ("networks/info/<id>?x=1"): words and ids only, never a dot segment; the
+ * URL parser resolves "../" and "%2e%2e/" and the request would keep the CSRF token
  */
 export function safeApiPath(value) {
     const path = String(value);

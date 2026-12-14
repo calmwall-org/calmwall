@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2
+
+1. Logging in on a router installed from the CalmWall image now opens CalmWall straight away.
+2. Added an "Update lists now" button under Protection to fetch threat lists immediately and show when they can be updated again.
+3. After an OPNsense update reboots the router, the Updates window now shows that it’s finishing up and checking, instead of offering Download again.
+4. Clicking a network's Internet cell on the access map now jumps straight to its underlying setting.
+5. Added Restart and Shut down to the menu, complete with a confirmation prompt and a waiting screen until the router comes back online.
+6. The DNS filter now shows the actual count of blocked domains alongside the list date.
+7. The live traffic chart updates every second with a smoother line, and the menu got a calmer new look..
+
 ## 0.5.1
 
 1. Removing CalmWall no longer prevents Intrusion Detection from starting in OPNsense. If you already removed version 0.5.0 and still use Intrusion Detection, just go to Services → Intrusion Detection and hit Apply once.

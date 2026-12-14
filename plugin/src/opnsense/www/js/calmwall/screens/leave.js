@@ -1,6 +1,6 @@
 /*
- * Remove CalmWall: by default every setting stays as normal OPNsense settings. A stop or pause is
- * lifted only when asked, since lifting it opens access; the app's files go last.
+ * remove CalmWall: by default every setting stays as normal OPNsense settings; a stop or pause is
+ * lifted only when asked, since lifting it opens access; the app's files go last
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -19,7 +19,7 @@ function liftChoice(traps, onchange) {
     return h('label', { class: 'cw-check cw-leave-lift' }, h('input', { type: 'checkbox', onchange: (e) => onchange(e.target.checked) }), ' ', what);
 }
 
-/** Backup → Clean up → Remove the app, then the last screen (no API: the app is gone) */
+/** backup → Clean up → Remove the app, then the last screen (no API: the app is gone) */
 function progress(el) {
     const steps = [t('Backup'), t('Clean up'), t('Remove the app')].map((s) => h('li', { class: 'cw-progress-step' },
         h('span', { class: 'cw-progress-mark', 'aria-hidden': 'true' }), h('span', null, s)));

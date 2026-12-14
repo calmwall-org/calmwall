@@ -9,13 +9,12 @@ namespace OPNsense\CalmWall\Adapter;
 
 use OPNsense\CalmWall\Engine\Repository;
 
-/** What the router has of the signed CalmWall repository (Engine\Repository decides) */
+/** what the router has of the signed CalmWall repository (Engine\Repository decides) */
 final class RepositoryFacts
 {
     private const PKG = '/usr/local/sbin/pkg';
     private const PKG_CW = '/usr/bin/timeout -f 120 ' . self::PKG . ' -R ' . Repository::REPOS;
 
-    /** @param string $verify the last catalogue check (Repository::verifyResult) */
     public static function facts(string $verify): array
     {
         exec(self::PKG . " query '%Fp' os-calmwall 2>/dev/null", $files, $rc);
@@ -64,9 +63,8 @@ final class RepositoryFacts
     }
 
     /**
-     * Fetch and verify our catalogue. The package is annotated as ours: pkg offers updates only from
-     * the repository a package came from, and an image or `pkg add` marks it otherwise.
-     * @return array ['verify' => Repository::verifyResult or '', 'version' => offered version or '']
+     * fetch and verify the CalmWall catalogue; the package is annotated as CalmWall's because pkg offers
+     * updates only from the repository a package came from, and an image or `pkg add` marks it otherwise
      */
     public static function refresh(): array
     {
@@ -90,7 +88,7 @@ final class RepositoryFacts
         return ['verify' => $verify, 'version' => $version];
     }
 
-    /** a field of os-calmwall in our catalogue as fetched by the last check (pkg-query format) */
+    /** a field of os-calmwall in the CalmWall catalogue as the last check fetched it (pkg-query format) */
     public static function query(string $format): string
     {
         return (string)shell_exec(self::PKG_CW . ' rquery -U -r ' . Repository::NAME . ' ' . escapeshellarg($format) . ' os-calmwall 2>/dev/null');

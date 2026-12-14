@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Facts for the Health check "CalmWall background tasks are stuck". Root only (health.php); read
- * only, it never takes a lock.
+ * facts for the Health check "CalmWall background tasks are stuck"; root only (health.php); read
+ * only, it never takes a lock
  */
 class Background
 {

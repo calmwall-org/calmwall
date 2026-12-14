@@ -13,7 +13,7 @@ use OPNsense\Core\Config;
 
 /**
  * 0.11.0: an existing CalmWall is set up and stays in Advanced mode (Simple is offered once);
- * a fresh install keeps the defaults: the setup wizard, then Simple mode.
+ * a fresh install keeps the defaults: the setup wizard, then Simple mode
  */
 class M0_11_0 extends BaseModelMigration
 {

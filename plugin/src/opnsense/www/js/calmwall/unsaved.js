@@ -1,6 +1,6 @@
 /*
- * The app-wide bar for changes not applied yet. A refused block stops the rest and keeps the
- * input; a block that ran and failed does not stop them.
+ * the app-wide bar for changes not applied yet; a refused block stops the rest and keeps the
+ * input; a block that ran and failed does not stop them
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -49,7 +49,7 @@ export function unsavedCount() {
     return trackers.reduce((n, tr) => n + countOf(tr), 0);
 }
 
-// a quiet block (the router's own pending rule update) is not the person's input: leaving loses nothing
+// a quiet block (the router's own pending rule update) is not the user's input: leaving loses nothing
 // while the bar applies, the change is on its way: the confirm window asks before a close itself
 const inputCount = () => (applying ? 0 : trackers.reduce((n, tr) => n + (tr.quiet ? 0 : countOf(tr)), 0));
 
@@ -60,15 +60,15 @@ function draw() {
     const n = unsavedCount();
     bar.hidden = n === 0;
     document.body.classList.toggle('has-unsaved-bar', n > 0);
-    // a block that is not the person's input says what it is instead of "1 change"
+    // a block that is not the user's input says what it is instead of "1 change"
     const shown = trackers.filter((tr) => countOf(tr) > 0);
     text.textContent = !n ? '' : shown.length === 1 && shown[0].label ? shown[0].label : changesText(n);
     applyButton.disabled = applying || trackers.some((tr) => countOf(tr) > 0 && tr.ready && !tr.ready());
 }
 
 /**
- * A block registers once it is built and calls update() after every change of its form.
- * opts: {count(), apply(), discard(), panel?, order? (lower first), ready?() (its check is done)}.
+ * a block registers once it is built and calls update() after every change of its form;
+ * opts: {count(), apply(), discard(), panel?, order? (lower first), ready?() (its check is done)}
  */
 export function trackUnsaved(opts) {
     ensureBar();
@@ -84,8 +84,8 @@ export function clearUnsaved() {
 }
 
 /**
- * A block's apply(): its set with "apply": true. Not saved, or saved and put back because the
- * apply did not run: {ok: false}, the input stays. Ran and failed: {ok: false, done: true}.
+ * a block's apply(): its set with "apply": true; not saved, or saved and put back because the
+ * apply did not run: {ok: false}, the input stays; ran and failed: {ok: false, done: true}
  */
 export async function saveApply(path, body, okText) {
     const { api } = await import('cw/api.js');
@@ -98,7 +98,7 @@ export async function saveApply(path, body, okText) {
     return { ok, done: !refused && !ok && !a.put_back, message: ok ? okText : message, answer: r };
 }
 
-/** Apply: every changed block once, in order; the first refusal stops and keeps the input */
+/** apply: every changed block once, in order; the first refusal stops and keeps the input */
 export async function applyChanges() {
     const changed = trackers.filter((tr) => countOf(tr) > 0).sort((a, b) => (a.order || 0) - (b.order || 0));
     if (!changed.length || applying) {
@@ -169,7 +169,7 @@ async function cancelChanges() {
     first?.discard();
 }
 
-/** before leaving the page: true when there is nothing to lose or the person agreed */
+/** before leaving the page: true when there is nothing to lose or the user agreed */
 export async function confirmLeave() {
     const n = inputCount();
     if (!n) {

@@ -1,15 +1,14 @@
 /*
- * Instant apply: a change that cannot cut access to the router (a domain list entry, a threat list
- * on/off) is saved and applied in one request, without the bar and without the confirm window. A
- * toast says what happened and offers Undo. An apply that did not run takes the save back.
+ * instant apply: a change that cannot cut access (a domain list entry, a threat list on/off) is saved
+ * and applied in one request with a toast and Undo; an apply that did not run takes the save back
  */
 import { t } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
 import { toast } from 'cw/toast.js';
 
 /**
- * Save and apply in one request. Applied: a toast with line(answer) and Undo. Ran and failed: a toast with the
- * reason, the change stays saved. Not saved, or taken back: {ok: false, message} for the caller.
+ * save and apply in one request; applied: a toast with line(answer) and Undo; ran and failed: a toast with the
+ * reason, the change stays saved; not saved, or taken back: {ok: false, message} for the caller
  */
 export async function instant(path, body, line, undo) {
     let r;
@@ -31,8 +30,8 @@ export async function instant(path, body, line, undo) {
 }
 
 /**
- * One entry of a domain list: {list: router|lan|<uuid>, which: allow|block, op: add|remove, domain}.
- * onDone(result) gets {allow, block} after a change (also after its Undo). Resolves {ok, message}.
+ * one entry of a domain list: {list: router|lan|<uuid>, which: allow|block, op: add|remove, domain};
+ * onDone(result) gets {allow, block} after a change (also after its Undo); resolves {ok, message}
  */
 export async function changeList(entry, onDone) {
     const res = await instant('dns/list', entry, (r) => r.line, (r) => changeList(r.undo, onDone));

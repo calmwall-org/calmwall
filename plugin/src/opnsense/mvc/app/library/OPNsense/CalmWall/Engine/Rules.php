@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The firewall rules CalmWall wants, from the networks' access levels and toggles. Pure.
- * Every rule has exactly one source interface, and its order comes from `sequence` only.
+ * the firewall rules CalmWall wants, from the networks' access levels and toggles; pure;
+ * every rule has exactly one source interface, and its order comes from `sequence` only
  */
 final class Rules
 {
@@ -33,8 +33,8 @@ final class Rules
     public const SEQ_PAUSE = 110;
     public const SEQ_SCANNERS = 150;
     /**
-     * The router rules (DNS, time, ping, admin page) come before the exceptions: the router has an
-     * address in every network, so an exception must neither open it nor carry its connections.
+     * the router rules (DNS, time, ping, admin page) come before the exceptions: the router has an
+     * address in every network, so an exception must neither open it nor carry its connections
      */
     public const SEQ_ROUTER = 190;
     public const SEQ_EXCEPTIONS = 200;
@@ -54,8 +54,8 @@ final class Rules
     /** left out of the fingerprint while empty or off, so older objects keep theirs (no false drift) */
     private const OPTIONAL_FIELDS = ['log', 'updatefreq'];
     /**
-     * Destination NAT rule fields (Firewall\DNat), flattened: source_network = source.network etc.
-     * Force DNS: rdr pass of port 53 to anything but the allowed servers -> 127.0.0.1:53.
+     * destination NAT rule fields (Firewall\DNat), flattened: source_network = source.network and so on;
+     * Force DNS: rdr pass of port 53 to anything but the allowed servers -> 127.0.0.1:53
      */
     public const NAT_FIELDS = ['disabled', 'interface', 'ipprotocol', 'protocol', 'source_network', 'source_not',
         'destination_network', 'destination_not', 'destination_port', 'target', 'local_port', 'pass', 'descr'];
@@ -143,7 +143,7 @@ final class Rules
                 ]);
             }
 
-            // protection: other sources must not reach this network. A source that blocks all
+            // protection: other sources must not reach this network; a source that blocks all
             // private ranges itself (Isolated, Offline) needs no rule per target
             $i = 0;
             $protectFrom = array_merge(array_keys($sources), $lan !== '' ? ['lan'] : []);
@@ -350,7 +350,7 @@ final class Rules
         return ['network' => $owner, 'about' => $about, 'step' => $step, 'fields' => $ordered];
     }
 
-    /** the DNS servers a Force DNS network may use: this router, plus the servers the person set */
+    /** the DNS servers a Force DNS network may use: this router, plus the servers the user set */
     public static function allowedDns(array $net): array
     {
         $servers = [(string)($net['gateway'] ?? '')];
@@ -429,8 +429,8 @@ final class Rules
     }
 
     /**
-     * Scan protection over every network the Overview shows, the LAN included (it has none), named:
-     * "Scan protection on in Guests, Smart home; off in LAN".
+     * scan protection over every network the Overview shows, the LAN included (it has none), named:
+     * "Scan protection on in Guests, Smart home; off in LAN"
      */
     public static function scanLine(array $live): string
     {

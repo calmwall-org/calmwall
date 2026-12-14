@@ -1,7 +1,6 @@
 /*
- * Updates. Three rows that are never mixed:
- * CalmWall, OPNsense minor, OPNsense major. OPNsense updates: through CalmWall (backup + boot
- * environment + Undo) or directly in OPNsense. The check is OPNsense's own update check.
+ * Updates: three rows never mixed (CalmWall, OPNsense minor, OPNsense major); OPNsense updates go
+ * through CalmWall (backup, boot environment, Undo) or directly in OPNsense, with OPNsense's own check
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -10,7 +9,7 @@ import { badge, button, card, changeButton, confirmDialog, formatTime, loading, 
 import { flash, refresh } from 'cw/flash.js';
 import { openOpnsense } from 'cw/opnsense.js';
 import { isSignedOut, signedOut } from 'cw/signedout.js';
-import { STEPS, elapsed, later, percent, stepOf } from 'cw/upgrade.js';
+import { STEPS, checkLine, elapsed, later, percent, stepOf } from 'cw/upgrade.js';
 import { isViewOnly } from 'cw/mode.js';
 
 const FIRMWARE_PAGE = '/ui/core/firmware#status';
@@ -64,10 +63,10 @@ export function overviewNotices(st) {
 }
 
 /**
- * An OPNsense update for someone who cannot read its log: Download → Install → Restart → Check, a bar
- * that never goes back, the time so far and one plain line. The log is folded away under details.
+ * an OPNsense update for someone who cannot read its log: Download → Install → Restart → Check, a bar
+ * that never goes back, the time so far and one plain line; the log is folded away under details
  */
-function osProgress(job) {
+function osProgress(job, settling, closable) {
     const names = { download: t('Download'), install: t('Install'), restart: t('Restart'), check: t('Check') };
     const items = Object.fromEntries(STEPS.map((s) => [s, h('li', { class: 'cw-progress-step', 'data-step': s },
         h('span', { class: 'cw-progress-mark', 'aria-hidden': 'true' }), h('span', null, names[s]))]));
@@ -76,10 +75,14 @@ function osProgress(job) {
     const time = h('span', { class: 'cw-update-elapsed' });
     const line = h('p', { class: 'cw-update-line', 'aria-live': 'polite' });
     const log = h('pre', { class: 'cw-update-log' }, t('Starting…'));
-    let step = 'download';
+    // opened after the restart: download, install and restart are behind it
+    let step = settling ? 'check' : 'download';
     let stepSince = Date.now();
     let restartSince = 0;
-    let wasAway = false;
+    let wasAway = Boolean(settling);
+    let check = settling;
+    // the setup wizard would only show this progress again
+    const close = closable ? button(t('Close'), { onclick: () => { location.hash = '#/overview'; } }) : null;
     let awaySince = 0;
     let pct = 0;
     const draw = () => {
@@ -100,7 +103,8 @@ function osProgress(job) {
             : step === 'restart' && restartMin >= 10 ? [h('strong', null, t('Taking longer than usual. Do not turn off the power.'))]
                 : step === 'restart' ? [h('strong', null, t('Do not turn off the router.')), ' ',
                     t('The router is restarting. Nothing to press — this page comes back by itself in 2–5 minutes.')]
-                    : step === 'done' ? [t('Done.')] : [h('strong', null, t('Do not turn off the router.'))]));
+                    : step === 'check' ? checkText(checkLine(check), close)
+                        : step === 'done' ? [t('Done.')] : [h('strong', null, t('Do not turn off the router.'))]));
     };
     const move = (next) => {
         const to = next === 'done' ? 'done' : later(step, next);
@@ -125,8 +129,8 @@ function osProgress(job) {
             // the router answers again after it was away for its restart: the new version is checked
             move(wasAway ? 'check' : stepOf(lines, reboot));
         },
-        // no answer: during the restart step that is the restart. While installing, the web server
-        // may only be restarting for a moment; away for longer is the restart too.
+        // no answer: during the restart step that is the restart; while installing, the web server
+        // may only be restarting for a moment; away for longer is the restart too
         away: () => {
             awaySince = awaySince || Date.now();
             if (step !== 'restart' && Date.now() - awaySince > 45000) {
@@ -135,24 +139,46 @@ function osProgress(job) {
             wasAway = wasAway || step === 'restart';
             draw();
         },
+        settle: (s) => {
+            if (s) {
+                check = s;
+                wasAway = true;
+                move('check');
+            }
+        },
         done: () => { move('done'); clearInterval(timer); },
         stop: () => clearInterval(timer),
     };
 }
 
+/** the line of the Check step after the restart (checkLine) */
+function checkText(kind, close) {
+    if (kind === 'long') {
+        return [t('This takes longer than usual. The router works; you can leave this page. Health keeps watching.'), close && ' ', close];
+    }
+    // Health has not judged the update yet
+    return [h('strong', null, t('Do not turn off the router.')), ' ',
+        kind === 'almost' ? t('Almost done.') : t('Finishing the update: checking that everything works, about 3 minutes.')];
+}
+
 /** the progress of a running update: OPNsense's firmware log; an OPNsense update may restart the router */
-export async function follow(el, job, st) {
+export async function follow(el, job, st, { wizard = false } = {}) {
     const os = job.kind === 'opnsense';
     const log = h('pre', { class: 'cw-update-log', 'aria-live': 'polite' }, t('Starting…'));
     const title = os ? t('Updating OPNsense to %s…', job.to)
         : job.action === 'undo' ? t('Undoing the CalmWall update…') : t('Updating CalmWall to %s…', job.to);
     const status = h('p', { class: 'cw-muted cw-small' });
-    const prog = os ? osProgress(job) : null;
+    const prog = os ? osProgress(job, st.settling, !wizard) : null;
     el.replaceChildren(card({ class: 'cw-form-section cw-update-progress' }, h('h2', null, title),
         ...(os ? prog.el : [h('p', null, t('This takes about a minute. Keep this page open; it reloads by itself.')), log, status])));
     const before = os ? st.installed.opnsense : st.installed.calmwall;
     for (let i = 0; i < 1800; i++) {
         await new Promise((r) => setTimeout(r, 2000));
+        // a CalmWall update goes on: its end reloads the app onto the new version
+        if (os && !el.isConnected) {
+            prog.stop();
+            return;
+        }
         try {
             const p = await api('updates/progress', undefined, { timeout: 5000 });
             if (os) {
@@ -161,6 +187,7 @@ export async function follow(el, job, st) {
                 log.textContent = p.log.slice(-12).join('\n');
             }
             const now = await api('updates/status', undefined, { timeout: 10000 });
+            prog?.settle(now.settling);
             if (now.status === 'ok' && !now.job && !now.busy) {
                 if ((os ? now.installed.opnsense : now.installed.calmwall) !== before) {
                     prog?.done();
@@ -192,7 +219,7 @@ export async function follow(el, job, st) {
 
 /**
  * OPNsense's update check (up to 2 minutes, longer on a slow line) with a sign of life: a spinner,
- * the time so far and OPNsense's own current step. Returns the check's answer.
+ * the time so far and OPNsense's own current step; returns the check's answer
  */
 export async function runCheck(into) {
     const started = Date.now();
@@ -261,10 +288,10 @@ export function typedConfirm(version, id) {
 }
 
 /**
- * OPNsense's update through CalmWall: backup + boot environment, Health, Undo.
+ * OPNsense's update through CalmWall: backup + boot environment, Health, Undo;
  * into: where the progress shows (the setup wizard has its own page)
  */
-export async function updateThroughCalmWall(row, st, into = document.querySelector('.cw-updates-main') || document.body, started = () => {}) {
+export async function updateThroughCalmWall(row, st, into = document.querySelector('.cw-updates-main') || document.body, started = () => {}, { wizard = false } = {}) {
     const body = h('div', null,
         row.compat === 'issue' ? notice('warn', t('Known issue with CalmWall: %s', row.issue)) : null,
         h('p', null, t('OPNsense %s replaces %s. The update runs in OPNsense, with packages from OPNsense\'s own servers.', row.version, row.current)),
@@ -281,7 +308,7 @@ export async function updateThroughCalmWall(row, st, into = document.querySelect
         await refresh();
         return;
     }
-    await follow(into, r.job, st);
+    await follow(into, r.job, st, { wizard });
 }
 
 /** Undo of an OPNsense update: the boot environment from before it, and a restart */

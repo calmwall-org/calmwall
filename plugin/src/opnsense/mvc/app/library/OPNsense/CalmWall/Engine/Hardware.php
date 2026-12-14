@@ -8,12 +8,11 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Hardware recommendation for threat protection (used on the Protection page and by
- * the setup wizard). Approximate: VM measurements only until real hardware is measured.
+ * hardware recommendation for threat protection (used on the Protection page and by
+ * the setup wizard); approximate: VM measurements only until real hardware is measured
  */
 final class Hardware
 {
-    /** @return array ['level', 'mode', 'line'] */
     public static function recommend(string $cpu, int $cores, int $ramMb): array
     {
         if ($cores <= 2 || $ramMb < 3500) {

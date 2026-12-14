@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Wrong guesses of one session (the current password before a login change). A try is taken
- * under an exclusive lock before the check, so parallel requests get no more than the limit.
+ * wrong guesses of one session (the current password before a login change); a try is taken
+ * under an exclusive lock before the check, so parallel requests get no more than the limit
  */
 final class Tries
 {

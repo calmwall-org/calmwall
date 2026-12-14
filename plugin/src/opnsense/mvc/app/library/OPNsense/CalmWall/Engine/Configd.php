@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * What a configd answer means. OPNsense's Backend returns '' on a timeout, a lost connection and
- * "Execute error"; a script action answers "OK" or "Error (N)", a template reload "OK" or "ERR".
+ * what a configd answer means; OPNsense's Backend returns '' on a timeout, a lost connection and
+ * "Execute error"; a script action answers "OK" or "Error (N)", a template reload "OK" or "ERR"
  */
 final class Configd
 {

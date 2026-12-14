@@ -1,5 +1,5 @@
 /*
- * Shared UI pieces in the CalmWall style.
+ * shared UI pieces in the CalmWall style
  */
 import { h, svg, word } from 'cw/dom.js';
 import { ICONS } from 'cw/icons.js';
@@ -50,8 +50,8 @@ export function button(text, attrs) {
 }
 
 /**
- * A button that changes the router. In View only it stays visible, so the page looks the same,
- * but it is disabled and says why.
+ * a button that changes the router; in View only it stays visible, so the page looks the same,
+ * but it is disabled and says why
  */
 export function changeButton(text, attrs) {
     if (!isViewOnly()) {
@@ -92,9 +92,9 @@ export function field(label, input, help) {
 }
 
 /** an on/off switch row: label, one-line explanation, optional note */
-export function toggleRow(label, explanation, checked, { disabled, note, warning, onchange } = {}) {
+export function toggleRow(label, explanation, checked, { disabled, note, warning, onchange, id } = {}) {
     const input = h('input', { type: 'checkbox', role: 'switch', checked, disabled, onchange });
-    return h('label', { class: `cw-toggle-row ${disabled ? 'is-disabled' : ''}` },
+    return h('label', { class: `cw-toggle-row ${disabled ? 'is-disabled' : ''}`, id },
         h('span', { class: 'cw-toggle-text' },
             h('span', { class: 'cw-toggle-label' }, label),
             h('span', { class: 'cw-toggle-explain' }, explanation),
@@ -104,8 +104,8 @@ export function toggleRow(label, explanation, checked, { disabled, note, warning
 }
 
 /**
- * The three levels of Simple mode and the wizard, named as in Advanced; only the level
- * recommended for this router is marked.
+ * the three levels of Simple mode and the wizard, named as in Advanced; only the level
+ * recommended for this router is marked
  */
 export function idsChoices(recommendLevel) {
     const mark = (level) => (level === Number(recommendLevel) ? ` (${t('recommended for your router')})` : '');
@@ -144,8 +144,8 @@ export function networkCard(net) {
 }
 
 /**
- * The LAN as the first row of the Networks page: the same rows as the Overview
- * table. It is not a CalmWall network: no settings page here and no Delete; its DNS is on the DNS page.
+ * the LAN as the first row of the Networks page: the same rows as the Overview
+ * table; it is not a CalmWall network: no settings page here and no Delete; its DNS is on the DNS page
  */
 export function lanCard(lan) {
     return card({ class: 'cw-network-card is-lan', 'data-network': 'lan' },
@@ -187,8 +187,8 @@ export { formatTime } from 'cw/i18n.js';
 
 /** simple modal dialog; resolves true/false */
 /**
- * Modal confirm. options.gate(setEnabled): the confirm button starts disabled and the caller
- * enables it (e.g. after the network name was typed, or a choice was made).
+ * modal confirm. options.gate(setEnabled): the confirm button starts disabled and the caller
+ * enables it (e.g. after the network name was typed, or a choice was made)
  */
 export function confirmDialog(title, body, confirmText, kind, options = {}) {
     return new Promise((resolve) => {
@@ -240,8 +240,8 @@ export function confirmDialog(title, body, confirmText, kind, options = {}) {
 }
 
 /**
- * "Active Protection ✓ · DNS filter: Balanced" for one network.
- * ids: {tone, checked, line} from the router; checked = this network's traffic goes through Active Protection.
+ * "Active Protection ✓ · DNS filter: Balanced" for one network;
+ * ids: {tone, checked, line} from the router; checked = this network's traffic goes through Active Protection
  */
 export function protectionChips(ids, filterName) {
     const chip = (cls, text, title) => h('span', { class: `cw-chip ${cls}`, title }, text);

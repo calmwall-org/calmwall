@@ -24,7 +24,7 @@ use OPNsense\Firewall\Group;
 use OPNsense\Interfaces\Vlan;
 use OPNsense\Unbound\Unbound;
 
-/** The current OPNsense state in the plain-array shape Engine\Planner expects. Read only */
+/** the current OPNsense state in the plain-array shape Engine\Planner expects; read only */
 class Facts
 {
     public const TODO_FILE = '/tmp/.interfaces.todo';
@@ -43,6 +43,14 @@ class Facts
         ['OPNsense', 'Firewall', 'Filter', 'npt', 'rule'],
         ['OPNsense', 'Firewall', 'Filter', 'onetoone', 'rule'],
     ];
+
+    /** what this router has that CalmWall did not make, while CalmWall has not set anything up here */
+    public static function existing(CalmWall $mdl, array $facts): array
+    {
+        $calmWall = (string)$mdl->settings->setup_state === 'done' || $mdl->managedArray() !== []
+            || (string)$mdl->settings->setup_answers !== '' || is_file(SetupLast::FILE);
+        return \OPNsense\CalmWall\Engine\Existing::found($facts, $calmWall);
+    }
 
     public static function collect(): array
     {
@@ -153,8 +161,8 @@ class Facts
     }
 
     /**
-     * What a hand-built router may have that CalmWall does not manage. Read from config.xml directly:
-     * the plugins behind some of them may not be installed.
+     * what a hand-built router may have that CalmWall does not manage; read from config.xml directly:
+     * the plugins behind some of them may not be installed
      */
     private static function other($cfg): array
     {
@@ -179,7 +187,7 @@ class Facts
         ];
     }
 
-    /** the person's own Monit checks that would start Suricata again after CalmWall turned it off */
+    /** the user's own Monit checks that would start Suricata again after CalmWall turned it off */
     public static function monitSuricata(): array
     {
         if (!class_exists(\OPNsense\Monit\Monit::class)) {
@@ -210,8 +218,8 @@ class Facts
     }
 
     /**
-     * The stored IPv4 gateway, or OPNsense's virtual one for a DHCP WAN (uuid ''), with the fields
-     * CalmWall copies when it stores it to turn on monitoring.
+     * the stored IPv4 gateway, or OPNsense's virtual one for a DHCP WAN (uuid ''), with the fields
+     * CalmWall copies when it stores it to turn on monitoring
      */
     public static function wanGateway(): ?array
     {
@@ -244,8 +252,8 @@ class Facts
     }
 
     /**
-     * The IDS state in the shape of Ids::desired: general, files, policies, rules, offload and crons
-     * (the [CalmWall] jobs and the job IDS uses for its updates).
+     * the IDS state in the shape of Ids::desired: general, files, policies, rules, offload and crons
+     * (the [CalmWall] jobs and the job IDS uses for its updates)
      */
     public static function ids(): array
     {

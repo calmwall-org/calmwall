@@ -18,9 +18,7 @@ use OPNsense\CalmWall\Engine\Preflight;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
-/**
- * /api/calmwall/settings/{get,set}
- */
+/** /api/calmwall/settings/{get,set} */
 class SettingsController extends ApiMutableModelControllerBase
 {
     use ReadOnlyGuard;
@@ -35,8 +33,8 @@ class SettingsController extends ApiMutableModelControllerBase
     }
 
     /**
-     * The only fields set here. Everything else (state, protection, login, IDS, DNS) belongs to its
-     * own action, which checks it.
+     * the only fields set here; everything else (state, protection, login, IDS, DNS) belongs to its
+     * own action, which checks it
      */
     public const SETTABLE = ['address_base', 'trunk_interface', 'month_start_day', 'gateway_monitor_ip'];
 

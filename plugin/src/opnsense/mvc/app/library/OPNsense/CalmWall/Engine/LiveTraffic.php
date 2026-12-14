@@ -7,12 +7,12 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/** The live traffic graph: the router's byte counters per interface device (nothing stored). */
+/** the live traffic graph: the router's byte counters per interface device (nothing stored) */
 final class LiveTraffic
 {
     /**
      * [device => [bytes in, bytes out]] passed by pf, from `pfctl -vvsI`. Not the driver's counters
-     * (`netstat -ibn`): those stop on an interface in netmap mode, which inline Active Protection uses.
+     * (`netstat -ibn`): those stop on an interface in netmap mode, which inline Active Protection uses
      */
     public static function counters(string $pfOut): array
     {

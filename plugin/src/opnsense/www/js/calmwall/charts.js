@@ -1,7 +1,6 @@
 /*
- * Small inline SVG charts for the Overview and the Protection page (no chart
- * library). No imports; the point math is pure (tested in tests/unit/js); the SVG is built with
- * createElementNS, never from markup, so no data ever becomes HTML.
+ * small inline SVG charts for the Overview and the Protection page, without a chart library; the SVG
+ * is built with createElementNS, never from markup, so no data ever becomes HTML
  */
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -22,8 +21,8 @@ function el(tag, attrs, ...children) {
 }
 
 /**
- * [[time, value|null], ...] -> polyline segments in a width x height box (y grows down).
- * Unknown values break the line; max is the top of the box (at least 1).
+ * [[time, value|null], ...] -> polyline segments in a width x height box (y grows down);
+ * unknown values break the line; max is the top of the box (at least 1)
  */
 export function linePoints(points, width, height, max, t0, t1) {
     const span = Math.max(1, t1 - t0);
@@ -98,9 +97,60 @@ function pathOf(seg) {
     return seg.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
 }
 
+const r1 = (v) => Math.round(v * 10) / 10;
+
+/**
+ * monotone cubic (Fritsch–Carlson) through every point: smooth, yet never above or below its two
+ * neighbours, so each peak is a real reading; returns [[x, y] start, [c1, c2, end] per piece]
+ */
+export function smoothPieces(seg) {
+    const n = seg.length;
+    if (n < 3) {
+        return [seg[0], ...seg.slice(1).map((p) => [p, p, p])];
+    }
+    const h = [];
+    const d = [];
+    for (let i = 0; i < n - 1; i++) {
+        h.push(seg[i + 1][0] - seg[i][0]);
+        d.push(h[i] > 0 ? (seg[i + 1][1] - seg[i][1]) / h[i] : 0);
+    }
+    const m = [d[0]];
+    for (let i = 1; i < n - 1; i++) {
+        m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+    }
+    m.push(d[n - 2]);
+    for (let i = 0; i < n - 1; i++) {
+        if (d[i] === 0) {
+            m[i] = 0;
+            m[i + 1] = 0;
+            continue;
+        }
+        const a = m[i] / d[i];
+        const b = m[i + 1] / d[i];
+        const s = a * a + b * b;
+        if (s > 9) {
+            const t = 3 / Math.sqrt(s);
+            m[i] = t * a * d[i];
+            m[i + 1] = t * b * d[i];
+        }
+    }
+    const pieces = [seg[0]];
+    for (let i = 0; i < n - 1; i++) {
+        const [x0, y0] = seg[i];
+        const [x1, y1] = seg[i + 1];
+        pieces.push([[r1(x0 + h[i] / 3), r1(y0 + (m[i] * h[i]) / 3)], [r1(x1 - h[i] / 3), r1(y1 - (m[i + 1] * h[i]) / 3)], [x1, y1]]);
+    }
+    return pieces;
+}
+
+function smoothPathOf(seg) {
+    const [start, ...rest] = smoothPieces(seg);
+    return `M${start[0]},${start[1]} ` + rest.map(([c1, c2, p]) => `C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p[0]},${p[1]}`).join(' ');
+}
+
 /**
  * series: [{points: [[t, v]], kind: 'down'|'up'|'cpu'|'mem'|'latency', fill}]
- * opts: {t0, t1, height, width, label, axis: [[t, text]], max, unit(v)}
+ * opts: {t0, t1, height, width, label, axis: [[t, text]], max, unit(v), smooth}
  */
 export function lineChart(series, opts) {
     const W = opts.width || 600;
@@ -115,10 +165,11 @@ export function lineChart(series, opts) {
     }
     for (const s of series) {
         for (const seg of linePoints(s.points, W, H, max, opts.t0, opts.t1)) {
+            const d = opts.smooth && seg.length > 1 ? smoothPathOf(seg) : pathOf(seg);
             if (s.fill && seg.length > 1) {
-                svg.append(el('path', { d: `${pathOf(seg)} L${seg[seg.length - 1][0]},${H} L${seg[0][0]},${H} Z`, class: `cw-chart-area is-${s.kind}` }));
+                svg.append(el('path', { d: `${d} L${seg[seg.length - 1][0]},${H} L${seg[0][0]},${H} Z`, class: `cw-chart-area is-${s.kind}` }));
             }
-            svg.append(el('path', { d: pathOf(seg), class: `cw-chart-line is-${s.kind}` }));
+            svg.append(el('path', { d, class: `cw-chart-line is-${s.kind}` }));
         }
     }
     for (const [tt, text] of opts.axis || []) {
@@ -145,8 +196,8 @@ export function sparkline(points, label, kind = 'good') {
 }
 
 /**
- * Tiny bars, one per day (the Protection card's threats blocked per day).
- * values: [[time, number | null], ...]; null = not known (drawn as an empty slot).
+ * tiny bars, one per day (the Protection card's threats blocked per day);
+ * values: [[time, number | null], ...]; null = not known (drawn as an empty slot)
  */
 export function miniBars(values, label) {
     if (!values.length) {

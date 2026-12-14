@@ -10,7 +10,7 @@ namespace OPNsense\CalmWall\Adapter;
 use OPNsense\CalmWall\Engine\Pending;
 use OPNsense\Core\Config;
 
-/** The confirm window, root only. Its file lives in /conf so the boot hook can still roll back */
+/** the confirm window, root only; its file lives in /conf so the boot hook can still roll back */
 class Window
 {
     public const FILE = '/conf/calmwall/pending.json';
@@ -18,7 +18,7 @@ class Window
     public const LAST = '/conf/calmwall/last-window.json';
     public const PIDFILE = '/var/run/calmwall-watch.pid';
     private const LOCK = '/var/run/calmwall-window.lock';
-    /** Off and the watchdog's switch with their time (mark) */
+    /** off and the watchdog's switch with their time (mark) */
     public const MARKS = '/conf/calmwall/ids-marks.json';
     private const APPLY = '/usr/local/opnsense/scripts/calmwall/apply.php';
 
@@ -46,7 +46,6 @@ class Window
         });
     }
 
-    /** @return array field => ['value', 'at'] */
     public static function marks(): array
     {
         $m = is_file(self::MARKS) ? json_decode((string)file_get_contents(self::MARKS), true) : null;
@@ -130,10 +129,7 @@ class Window
         return $rc === 0;
     }
 
-    /**
-     * The confirm must come over a new connection that the new rules allow; only GUI ports, SSH stays.
-     * @return int connections dropped
-     */
+    /** the confirm must come over a new connection that the new rules allow; only GUI ports, SSH stays */
     public static function dropConnections(string $caller): int
     {
         $ports = array_unique(array_filter([443, 80, (int)(string)(Config::getInstance()->object()->system->webgui->port ?? 0)]));

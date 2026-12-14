@@ -8,15 +8,14 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Plain words for one apply, kept with the backup taken before it ("Undo: change "Main"").
- * Pure: $before = networks before the apply, $actions = the actions that ran.
+ * plain words for one apply, kept with the backup taken before it ("Undo: change "Main"");
+ * pure: $before = networks before the apply, $actions = the actions that ran
  */
 final class Changes
 {
     /**
-     * Every network and router-wide step of an apply, by name: "firewall exceptions" only for
-     * exception rules, "other router settings" for what has no name of its own.
-     * @return string[]
+     * every network and router-wide step of an apply, by name: "firewall exceptions" only for
+     * exception rules, "other router settings" for what has no name of its own
      */
     public static function summary(array $before, array $actions, bool $repair = false): array
     {
@@ -110,7 +109,7 @@ final class Changes
         return [$line, $detail === '' ? '' : mb_strtoupper(mb_substr($detail, 0, 1)) . mb_substr($detail, 1)];
     }
 
-    /** the step lines of what an apply did for the whole router (not one network), as the person saw them */
+    /** the step lines of what an apply did for the whole router (not one network), as the user saw them */
     public static function routerSteps(array $actions): array
     {
         $out = [];
@@ -124,8 +123,8 @@ final class Changes
     }
 
     /**
-     * Exceptions are listed because they open access between networks; what only follows from a
-     * network this apply changed stays in that network's event.
+     * exceptions are listed because they open access between networks; what only follows from a
+     * network this apply changed stays in that network's event
      */
     public static function eventSteps(array $actions): array
     {

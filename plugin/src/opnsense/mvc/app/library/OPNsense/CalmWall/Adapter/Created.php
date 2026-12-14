@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Every OPNsense object CalmWall creates, by uuid. An interrupted apply can leave an object behind
- * before its link is stored; the next apply deletes it only when it is listed here.
+ * every OPNsense object CalmWall creates, by uuid; an interrupted apply can leave an object behind
+ * before its link is stored; the next apply deletes it only when it is listed here
  */
 final class Created
 {

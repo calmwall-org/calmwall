@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The router's global DNS. Pure. Each mode is tested with a real lookup before it is chosen;
- * forwarders that are not CalmWall's (e.g. home.arpa -> 127.0.0.1:53053) are never touched.
+ * the router's global DNS. Pure; each mode is tested with a real lookup before it is chosen;
+ * forwarders that are not CalmWall's (e.g. home.arpa -> 127.0.0.1:53053) are never touched
  */
 final class Dns
 {
@@ -52,10 +52,6 @@ final class Dns
         return $out;
     }
 
-    /**
-     * @return array ['dots' => [key => ['network' => null, 'about' => [], 'step', 'fields']],
-     *                'dnssec' => '1'|'0']
-     */
     public static function desired(array $settings): array
     {
         $dots = [];
@@ -125,11 +121,8 @@ final class Dns
     }
 
     /**
-     * A person's own choice changes only on their explicit move to encryption ($onlyDot); an
-     * automatic one only when the DNS in use does not answer.
-     * @param ?bool $current the DNS in use answered (null: not asked)
-     * @param ?string $found the first mode that worked in the test, or null
-     * @return array ['save' => mode|null, 'choice' => auto|person, 'ok' => bool, 'line']
+     * a user's own choice changes only on their explicit move to encryption ($onlyDot); an
+     * automatic one only when the DNS in use does not answer
      */
     public static function findDecision(array $settings, bool $onlyDot, ?bool $current, ?string $found): array
     {

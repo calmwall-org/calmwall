@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Service presets of the Firewall page exceptions. Several ports
- * become a port alias (calmwall_port_<id>): MVC rules accept one port, a range or an alias.
+ * service presets of the Firewall page exceptions; several ports
+ * become a port alias (calmwall_port_<id>): MVC rules accept one port, a range or an alias
  */
 final class Services
 {
@@ -53,10 +53,7 @@ final class Services
         };
     }
 
-    /**
-     * Protocol, destination port and the port alias (or null) of an exception.
-     * @return array{0:string,1:string,2:?array} [protocol, destination_port, alias [key, fields]]
-     */
+    /** protocol, destination port and the port alias (or null) of an exception */
     public static function ruleParts(array $e): array
     {
         $id = (string)$e['service'];
@@ -86,8 +83,8 @@ final class Services
     }
 
     /**
-     * Plain-language problems of an exception (field => message), [] when it is fine.
-     * $networks: uuid => network; $lanNet: [address, bits, router address] of the untagged LAN or null.
+     * Plain-language problems of an exception (field => message), [] when it is fine;
+     * $networks: uuid => network; $lanNet: [address, bits, router address] of the untagged LAN or null
      */
     public static function validate(array $e, array $networks, ?array $lanNet): array
     {

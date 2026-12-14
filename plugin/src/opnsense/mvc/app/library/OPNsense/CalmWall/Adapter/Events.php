@@ -12,8 +12,8 @@ use OPNsense\CalmWall\Engine\Secrets;
 use OPNsense\CalmWall\Engine\Text;
 
 /**
- * Event log as JSON lines outside config.xml, so an event never creates a config revision and is
- * not part of snapshots or rollbacks.
+ * event log as JSON lines outside config.xml, so an event never creates a config revision and is
+ * not part of snapshots or rollbacks
  */
 class Events
 {
@@ -29,10 +29,6 @@ class Events
         $this->file = $file ?? self::FILE;
     }
 
-    /**
-     * @param string $type e.g. network.created, network.changed, network.deleted, config.apply_failed
-     * @param string $severity info|warning|error
-     */
     public function add(string $type, string $severity, string $source, string $message, string $details = ''): array
     {
         $event = [
@@ -67,10 +63,7 @@ class Events
         return $event;
     }
 
-    /**
-     * A device flooding the log must not push out a failed update, a rollback or a protection change.
-     * @param list<string> $lines JSON lines, oldest first
-     */
+    /** a device flooding the log must not push out a failed update, a rollback or a protection change */
     public static function trim(array $lines, int $max): array
     {
         $lines = array_values($lines);
@@ -94,10 +87,7 @@ class Events
         return array_slice(array_values($lines), -$max);
     }
 
-    /**
-     * One event per hour when a log grew faster than it is read and $bytes of it were skipped.
-     * @return int the hour of the last such event (kept by the caller)
-     */
+    /** one event per hour when a log grew faster than it is read and $bytes of it were skipped */
     public static function skipped(self $log, int $bytes, int $lastHour, string $what): int
     {
         $hour = intdiv(time(), 3600);

@@ -8,23 +8,14 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Devices seen in a network, for "One device…" in Add exception. Pure: the controller collects
- * the leases, the ARP table and the router's own addresses, which are never offered.
+ * Devices seen in a network, for "One device…" in Add exception; pure: the controller collects
+ * the leases, the ARP table and the router's own addresses, which are never offered
  */
 final class Devices
 {
     /** FreeBSD net.link.ether.inet.max_age default */
     public const ARP_MAX_AGE = 1200;
 
-    /**
-     * @param array $nets         ref => [network address, bits]
-     * @param array $leases       dnsmasq records: address, hwaddr, hostname, expire
-     * @param array $arp          OPNsense ARP list: ip, mac, hostname, manufacturer, expires, expired, permanent
-     * @param array $own          the router's own IPv4 addresses
-     * @param array $leaseTimes   ref => lease time in seconds (when known)
-     * @param array $reservations CalmWall reservations: mac, ip, name
-     * @param callable $vendorOf  fn(string $mac): string, for macs ARP did not name
-     */
     public static function list(array $nets, array $leases, array $arp, array $own, array $leaseTimes,
         array $reservations, int $now, callable $vendorOf): array
     {
@@ -102,9 +93,8 @@ final class Devices
     }
 
     /**
-     * A device in words: "Smart TV (10.42.40.12) in Smart home", the IP
-     * alone when no name is known, "this router" when there is no device.
-     * @param array $names ip => name (DHCP leases, Dnsmasq hosts, CalmWall reservations)
+     * a device in words: "Smart TV (10.42.40.12) in Smart home", the IP
+     * alone when no name is known, "this router" when there is no device
      */
     public static function who(string $ip, string $network, array $names): string
     {

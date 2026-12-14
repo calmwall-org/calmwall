@@ -1,5 +1,5 @@
 /*
- * Inline SVG icons drawn for CalmWall (no external assets). 24x24, stroke = currentColor.
+ * inline SVG icons drawn for CalmWall (no external assets). 24x24, stroke = currentColor
  */
 const wrap = (body) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 

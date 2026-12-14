@@ -1,5 +1,5 @@
 /*
- * About: the version, what CalmWall runs on and, in View only, that it only looks.
+ * About: the version, what CalmWall runs on and, in View only, that it only looks
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

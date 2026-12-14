@@ -12,8 +12,8 @@ use OPNsense\CalmWall\Engine\SavedFields;
 use OPNsense\Core\Config;
 
 /**
- * What a save applied in the same request changed, so it can be put back when its apply did not
- * run. apply.php marks a run "started" under the engine lock and refuses one that was put back.
+ * what a save applied in the same request changed, so it can be put back when its apply did not
+ * run. apply.php marks a run "started" under the engine lock and refuses one that was put back
  */
 class SaveRuns
 {

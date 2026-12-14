@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Who is online: one list for the Devices counts and the page, so they always agree.
- * Pure: Adapter\Stats collects the ARP table, the leases and the interfaces.
+ * who is online: one list for the Devices counts and the page, so they always agree;
+ * pure: Adapter\Stats collects the ARP table, the leases and the interfaces
  */
 final class Online
 {
@@ -20,13 +20,6 @@ final class Online
     /** OPNsense's Dnsmasq default when a range has no lease time */
     public const DEFAULT_LEASE = 86400;
 
-    /**
-     * @param array $arp    `arp -an --libxo json` entries: ip-address, mac-address, interface, expires, permanent, hostname
-     * @param array $leases Dnsmasq records: address, hwaddr, hostname, expire
-     * @param array $nets   interface key => [device, address, bits, network ref ('lan', uuid or ''), lease seconds]
-     *                      in display order
-     * @param array $names  ip => name (Adapter\DeviceNames)
-     */
     public static function list(array $arp, array $leases, array $nets, array $names, int $now): array
     {
         $byDev = [];

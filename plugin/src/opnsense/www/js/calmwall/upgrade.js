@@ -1,6 +1,6 @@
 /*
  * OPNsense update steps read from markers in its firmware log; the bar never goes back and
- * reaches 100 % only after Check. No imports (unit-tested in Node).
+ * reaches 100 % only after Check; no imports (unit-tested in Node)
  */
 export const STEPS = ['download', 'install', 'restart', 'check'];
 
@@ -30,6 +30,14 @@ export function percent(step, secondsInStep, before = 0) {
 /** a later step never gives way to an earlier one (a log that is cut or starts again) */
 export function later(a, b) {
     return STEPS.indexOf(b) > STEPS.indexOf(a) ? b : a;
+}
+
+/** the Check step after the restart, by the router's uptime: services come up, then the boot finishes the job */
+export function checkLine(settling) {
+    if (!settling) {
+        return 'finishing';
+    }
+    return settling.uptime >= 600 ? 'long' : settling.uptime >= settling.until - settling.since ? 'almost' : 'finishing';
 }
 
 /** "4:05" / "1:02:10" */

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The one line a configd script prints for the API. The API reads it with json_decode; it is never
- * HTML. "<", ">", "&" and both quotes are written as \u escapes, so even shown raw it cannot be markup.
+ * the one line a configd script prints for the API. The API reads it with json_decode; it is never
+ * HTML. "<", ">", "&" and both quotes are written as \u escapes, so even shown raw it cannot be markup
  */
 final class Json
 {

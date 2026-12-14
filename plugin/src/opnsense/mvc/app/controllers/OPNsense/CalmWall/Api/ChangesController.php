@@ -11,7 +11,7 @@ use OPNsense\CalmWall\Adapter\Login;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\CalmWall\Adapter\Backups;
 
-/** "Undo last change" and the confirm window. */
+/** "Undo last change" and the confirm window */
 class ChangesController extends ApiControllerBase
 {
     use ReadOnlyGuard;

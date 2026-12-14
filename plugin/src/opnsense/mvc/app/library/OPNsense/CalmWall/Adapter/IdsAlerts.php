@@ -11,7 +11,7 @@ use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\IdsAlertRules;
 use OPNsense\CalmWall\Engine\Text;
 
-/** Suricata's alerts from its EVE log, which CalmWall turns on with syslog_eve. Root only */
+/** Suricata's alerts from its EVE log, which CalmWall turns on with syslog_eve; root only */
 class IdsAlerts
 {
     public const EVE = '/var/log/suricata/eve.json';

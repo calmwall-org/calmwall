@@ -13,8 +13,8 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
 
 /**
- * Suricata watchdog. A killed Suricata is harmless (netmap released, traffic flows), a hung one
- * stops the home port: so kill -9 and restart, and on repeats in Block mode fall back to Alert only.
+ * Suricata watchdog; a killed Suricata is harmless (netmap released, traffic flows), a hung one
+ * stops the home port: so kill -9 and restart, and on repeats in Block mode fall back to Alert only
  */
 class IdsWatch
 {
@@ -24,7 +24,6 @@ class IdsWatch
     public const START_GRACE = 600;
     public const MAX_RESTARTS = IdsWatchRules::MAX_RESTARTS;
 
-    /** @param ?callable $lock takes the engine lock for the fallback apply; never waits */
     public static function check(bool $boot = false, ?callable $lock = null, bool $applying = false): array
     {
         $s = (new CalmWall())->settingsArray();
@@ -172,7 +171,7 @@ class IdsWatch
         }
     }
 
-    /** a person's change (Try blocking again, a Protection job): failures and the restart budget start over */
+    /** a user's change (Try blocking again, a Protection job): failures and the restart budget start over */
     public static function startOver(): void
     {
         self::save(['failures' => [], 'restarts' => []] + self::state());

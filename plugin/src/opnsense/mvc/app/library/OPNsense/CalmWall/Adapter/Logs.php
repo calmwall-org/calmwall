@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Adapter;
 
 /**
- * Daily logs /var/log/<name>/<name>_YYYYMMDD.log, read by date: latest.log moves only after a
- * nightly job (up to 01:01), so in the first hour of a day it is still yesterday's file.
+ * daily logs /var/log/<name>/<name>_YYYYMMDD.log, read by date: latest.log moves only after a
+ * nightly job (up to 01:01), so in the first hour of a day it is still yesterday's file
  */
 final class Logs
 {

@@ -1,6 +1,6 @@
 /*
- * "You were signed out": a calm screen that sends no request. OPNsense's login form drops the
- * #page, so the page to return to is kept in sessionStorage (takeReturn).
+ * "You were signed out": a calm screen that sends no request; OPNsense's login form drops the
+ * #page, so the page to return to is kept in sessionStorage (takeReturn)
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -32,7 +32,7 @@ export function goToLogin(returnTo) {
     window.location.assign(LOGIN_URL);
 }
 
-/** after the login: the page the person was on (or Router login after "Log in again"), once */
+/** after the login: the page the user was on (or Router login after "Log in again"), once */
 export function takeReturn() {
     try {
         const hash = sessionStorage.getItem(RETURN);
@@ -45,7 +45,7 @@ export function takeReturn() {
 
 /**
  * "Log out": ends the OPNsense session (its own logout link, the same as its menu
- * "Logout"), then the calm screen with [Sign in again]. Unsaved changes ask first (app.js).
+ * "Logout"), then the calm screen with [Sign in again]. Unsaved changes ask first (app.js)
  */
 export async function logOut() {
     // OPNsense answers a logout with a redirect to its login page; anything else is not a logout
@@ -62,10 +62,6 @@ export async function logOut() {
         returnTo: '#/overview' });
 }
 
-/**
- * @param o.title, o.lead (nodes), o.codeHint (bool), o.returnTo (#hash), o.after (seconds),
- *   o.class, o.force (replaces a plain screen already shown)
- */
 export function signedOut(o = {}) {
     if (shown && !o.force) {
         return;

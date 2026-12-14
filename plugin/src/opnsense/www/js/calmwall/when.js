@@ -1,7 +1,6 @@
 /*
- * Times inside the router's texts: U+E000 time:<epoch seconds> U+E001, or date: for a day. The page
- * writes them out in this browser's language and time zone (format: i18n formatTime). The frame is
- * private-use characters, so a name or note a person typed is never taken for a time. No imports.
+ * times in the router's texts: U+E000 time:<epoch seconds> U+E001 (date: for a day), written in this
+ * browser's language and time zone; private-use characters, so typed text is never taken for a time
  */
 const MARK = /\uE000(time|date):(\d{1,12})\uE001/g;
 

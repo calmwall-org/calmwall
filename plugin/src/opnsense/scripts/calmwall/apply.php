@@ -8,8 +8,8 @@
 
 
 /*
- * CalmWall engine entry point, called by configd, cron, the boot hook and its own detached runs.
- * Prints one JSON object; only one apply or restore runs at a time.
+ * CalmWall engine entry point, called by configd, cron, the boot hook and its own detached runs;
+ * prints one JSON object; only one apply or restore runs at a time
  */
 
 require_once('script/load_phalcon.php');
@@ -86,7 +86,7 @@ function withWindow(array $result, ?string $backup, ?string $caller, string $tag
         $p['applied'] = (string)$result['status'];
         $p['ids_force'] = !empty($result['ids_force']);
         $p['ids_repair'] = !empty($result['ids_repair']);
-        // shown in the confirm dialog: what did not work, and what the person still has to do
+        // shown in the confirm dialog: what did not work, and what the user still has to do
         $p['failed_step'] = (string)($result['failed_step'] ?? '');
         $p['warning'] = (string)($result['warning'] ?? '');
         if (!empty($result['setup'])) {
@@ -104,8 +104,8 @@ function withWindow(array $result, ?string $backup, ?string $caller, string $tag
 }
 
 /**
- * The engine lock (Adapter\EngineLock). Only detached processes and the boot hook may wait for it
- * (not configd threads); every configd action and the cron backstop take it non-blocking.
+ * the engine lock (Adapter\EngineLock); only detached processes and the boot hook may wait for it
+ * (not configd threads); every configd action and the cron backstop take it non-blocking
  */
 function lockOrBusy(bool $wait = false)
 {
@@ -228,8 +228,8 @@ try {
             flock($lock, LOCK_UN);
         }
     } elseif ($mode === 'login') {
-        // the router login: new password / two-step login on or off / session timeout. The
-        // secrets come in a 0600 file written by the API, deleted here at once (never an argument).
+        // the router login: new password / two-step login on or off / session timeout; the
+        // secrets come in a 0600 file written by the API, deleted here at once (never an argument)
         [, $tag, $user] = $arg;
         $req = Login::takeRequest((string)$tag);
         if ($req === null) {
@@ -258,7 +258,7 @@ try {
             $answer = Window::outcome($id) ?? $answer; // a page that polls after the window closed
         }
         if ($answer === 'ok') {
-            // the watcher first: one that saves the window between our close and its end would bring
+            // the watcher first: one that saves the window between CalmWall's close and its end would bring
             // a confirmed window back, and the backstop would then roll the confirmed change back
             exec('/bin/pkill -F ' . escapeshellarg(Window::PIDFILE) . ' 2>/dev/null');
             Window::close($p, 'confirmed');
@@ -398,6 +398,11 @@ try {
         if ($lock !== null) {
             flock($lock, LOCK_UN);
         }
+    } elseif ($mode === 'landing') {
+        // the first start of an image install: root's first page after login is CalmWall
+        $lock = lockOrBusy(true);
+        $result = ['status' => 'ok', 'landing' => \OPNsense\CalmWall\Adapter\Landing::boot()];
+        EngineLock::release($lock);
     } elseif ($mode === 'ids_job_start') {
         [$nonce, $op, $data] = $arg;
         $in = json_decode((string)base64_decode(strtr((string)$data, '-_', '+/'), true), true);
@@ -407,7 +412,7 @@ try {
             : IdsJobs::start((string)$nonce, 'change', $want));
     } elseif ($mode === 'ids_rules_update') {
         // never beside a change, a confirm window, a Protection job or an update install: next night
-        // then. The lock is only looked at: Stop and Off never wait for a rule download
+        // then; the lock is only looked at: Stop and Off never wait for a rule download
         $lock = lockOrBusy();
         EngineLock::release($lock);
         $busy = $lock === null || Window::load() !== null || IdsJobs::active() || \OPNsense\CalmWall\Adapter\Updater::running();
@@ -482,7 +487,7 @@ try {
             flock($lock, LOCK_UN);
         }
     } elseif (($mode === 'ids_watch' || $mode === 'ids_boot') && \OPNsense\CalmWall\CalmWall::viewOnly()) {
-        // View only: CalmWall neither restarts the person's Suricata nor shortens its log
+        // View only: CalmWall neither restarts the user's Suricata nor shortens its log
         $result = ['status' => 'ok', 'action' => 'view'];
     } elseif ($mode === 'ids_boot' && IdsJobs::active()) {
         // a Protection job cut off by the restart is being finished: it reads the minute watchdog

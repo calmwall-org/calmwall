@@ -1,6 +1,6 @@
 /*
- * "Always allow" | "Always block". With opts.commit each entry applies at once without a confirm
- * window (a list change cannot cut access); without it the lists are part of the form until Create.
+ * "Always allow" | "Always block"; with opts.commit each entry applies at once without a confirm
+ * window (a list change cannot cut access); without it the lists are part of the form until Create
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -9,7 +9,6 @@ import { checkDomain } from 'cw/payload.js';
 /**
  * opts: {name, scope, allow, block, savedAllow, savedBlock, idPrefix, onChange(allow, block),
  *        commit?(which, op, domain) -> Promise<{ok, message, allow, block}>}
- * @returns {HTMLElement}
  */
 export function domainLists(opts) {
     const state = { allow: [...opts.allow], block: [...opts.block] };

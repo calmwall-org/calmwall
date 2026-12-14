@@ -11,8 +11,8 @@ use OPNsense\CalmWall\Engine\LogRules;
 use OPNsense\CalmWall\Engine\Text;
 
 /**
- * Trims today's Suricata log above LogRules::MAX_BYTES in place, so syslog-ng keeps writing to the
- * same file; one event per day.
+ * trims today's Suricata log above LogRules::MAX_BYTES in place, so syslog-ng keeps writing to the
+ * same file; one event per day
  */
 class LogGuard
 {

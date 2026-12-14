@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The confirm window after a change. Pure. The caller confirms over a new connection;
- * no confirm before the deadline restores the backup, and at boot it always rolls back.
+ * the confirm window after a change; pure; the caller confirms over a new connection;
+ * no confirm before the deadline restores the backup, and at boot it always rolls back
  */
 final class Pending
 {
@@ -41,10 +41,6 @@ final class Pending
             && hash_equals((string)($login['user'] ?? ''), $userTag) && !hash_equals((string)$pending['tag'], $tag);
     }
 
-    /**
-     * @return string ok | wait (the old connections are not dropped yet: a confirm now could come
-     *   over one of them) | not_pending | not_yours
-     */
     public static function confirm(?array $pending, string $id, ?string $caller, string $tag, string $userTag = ''): string
     {
         if ($pending === null || !hash_equals((string)$pending['id'], $id)) {
@@ -104,10 +100,8 @@ final class Pending
     }
 
     /**
-     * Why a change cannot run now and for how long: the confirm window of the
-     * last change, Active Protection starting, or another apply.
-     * @param ?array $view view() of the open window
-     * @param string $idsState IdsStatus state ('starting' while Suricata loads its rules)
+     * why a change cannot run now and for how long: the confirm window of the
+     * last change, Active Protection starting, or another apply
      */
     public static function busyText(?array $view, string $idsState = ''): string
     {

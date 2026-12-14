@@ -10,17 +10,10 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * Planner actions as plain steps for the "What will be done in OPNsense" panel; technical
- * apply/reload steps fold into the step they belong to.
+ * apply/reload steps fold into the step they belong to
  */
 final class Describe
 {
-    /**
-     * @param array $actions planner actions (any networks)
-     * @param string $uuid network the panel is about
-     * @param array $net that network (desired state) for context
-     * @param string $trunkDevice device of the home port, e.g. vtnet1
-     * @return string[] numbered by the caller
-     */
     public static function steps(array $actions, string $uuid, array $net, string $trunkDevice = ''): array
     {
         $steps = [];

@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Scripts only from the router plus app.volt's two inline scripts by hash: injected markup can
- * never run code, and no other site can frame the page.
+ * scripts only from the router plus app.volt's two inline scripts by hash: injected markup can
+ * never run code, and no other site can frame the page
  */
 final class Csp
 {

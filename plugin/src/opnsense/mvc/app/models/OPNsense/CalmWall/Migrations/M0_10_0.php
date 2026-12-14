@@ -12,7 +12,7 @@ use OPNsense\CalmWall\Engine\Filters;
 
 /**
  * 0.10.0: the most common filter combination becomes router-wide and every other one (Kids always)
- * gets "Own DNS filter settings", so nothing changes for anyone.
+ * gets "Own DNS filter settings", so nothing changes for anyone
  */
 class M0_10_0 extends BaseModelMigration
 {

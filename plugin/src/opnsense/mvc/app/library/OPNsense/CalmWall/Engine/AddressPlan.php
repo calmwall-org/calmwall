@@ -7,9 +7,7 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/**
- * Address plan suggestions: <base>.<tag>.0/24, gateway .1, DHCP .15-.245.
- */
+/** address plan suggestions: <base>.<tag>.0/24, gateway .1, DHCP .15-.245 */
 final class AddressPlan
 {
     public const DEFAULT_LEASE = 86400;
@@ -44,10 +42,7 @@ final class AddressPlan
         return sprintf('%s.%d.0/24', $base, $tag);
     }
 
-    /**
-     * For a /24: gateway .1, DHCP .15-.245.
-     * @return array{gateway:string,dhcp_start:string,dhcp_end:string}|null
-     */
+    /** for a /24: gateway .1, DHCP .15-.245 */
     public static function defaultsFor(string $subnet): ?array
     {
         $parsed = Ip4::parseCidr($subnet);
@@ -65,13 +60,13 @@ final class AddressPlan
         ];
     }
 
-    /** A taken tag moves up by one (31, 32 ...); templates not listed take the next free of 70, 80 ... */
+    /** a taken tag moves up by one (31, 32 ...); templates not listed take the next free of 70, 80 ... */
     public const TEMPLATE_TAGS = ['trusted' => 10, 'guests' => 20, 'iot' => 30, 'media' => 40,
         'cameras' => 50, 'kids' => 60];
 
     /**
-     * Tag (and addresses) for a template. A tag is free when no network or VLAN on the trunk uses
-     * it and its subnet <base>.<tag>.0/24 does not overlap $usedSubnets ([[addr, bits], ...]).
+     * tag (and addresses) for a template; a tag is free when no network or VLAN on the trunk uses
+     * it and its subnet <base>.<tag>.0/24 does not overlap $usedSubnets ([[addr, bits], ...])
      */
     public static function suggestForTemplate(string $base, string $template, array $usedTags, array $usedSubnets): array
     {

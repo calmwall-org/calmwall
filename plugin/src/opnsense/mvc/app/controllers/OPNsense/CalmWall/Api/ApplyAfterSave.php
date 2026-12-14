@@ -14,8 +14,8 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 
 /**
- * Save and apply in one request; when the apply did not run, this save's own fields are put back,
- * so nothing stays saved but not active.
+ * save and apply in one request; when the apply did not run, this save's own fields are put back,
+ * so nothing stays saved but not active
  */
 trait ApplyAfterSave
 {

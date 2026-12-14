@@ -18,7 +18,7 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** Protection & DNS page: threat protection with Suricata; changes run as jobs, without a confirm window. */
+/** Protection & DNS page: threat protection with Suricata; changes run as jobs, without a confirm window */
 class IdsController extends ApiControllerBase
 {
     use ReadOnlyGuard;
@@ -83,7 +83,7 @@ class IdsController extends ApiControllerBase
             'turning_on' => $turningOn, 'turning_off' => $turningOff, 'notes' => $notes];
     }
 
-    /** Apply on the Protection page: the job on the router; the page follows ids/job */
+    /** apply on the Protection page: the job on the router; the page follows ids/job */
     public function applyAction()
     {
         if (!$this->request->isPost()) {
@@ -117,7 +117,7 @@ class IdsController extends ApiControllerBase
             ?: ['status' => 'failed'];
     }
 
-    /** Off: one click, never refused; a running job stops, and Off waits for the engine at most */
+    /** off: one click, never refused; a running job stops, and Off waits for the engine at most */
     public function offAction()
     {
         if (!$this->request->isPost()) {

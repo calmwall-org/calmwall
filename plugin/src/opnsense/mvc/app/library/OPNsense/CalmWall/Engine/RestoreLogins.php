@@ -9,7 +9,7 @@ namespace OPNsense\CalmWall\Engine;
 
 /**
  * Undo and restore never bring back login data: an old password hash or two-step secret could let
- * a former attacker back in. The unconfirmed-change rollback does not use this: it undoes a login change.
+ * a former attacker back in; the unconfirmed-change rollback does not use this: it undoes a login change
  */
 final class RestoreLogins
 {

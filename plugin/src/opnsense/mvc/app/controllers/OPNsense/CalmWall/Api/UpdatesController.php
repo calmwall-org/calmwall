@@ -18,7 +18,7 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\CalmWall\Engine\Updates;
 use OPNsense\Core\Config;
 
-/** Updates: three rows that are never mixed: CalmWall, OPNsense minor, OPNsense major. */
+/** Updates: three rows that are never mixed: CalmWall, OPNsense minor, OPNsense major */
 class UpdatesController extends ApiControllerBase
 {
     use ReadOnlyGuard;

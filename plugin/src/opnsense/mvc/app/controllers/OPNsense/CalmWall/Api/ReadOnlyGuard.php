@@ -12,7 +12,7 @@ use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\Secrets;
 use OPNsense\CalmWall\Engine\Text;
 
-/** The API's read-only states (Strict security, View only, the downgrade guard): which POSTs still run. */
+/** the API's read-only states (Strict security, View only, the downgrade guard): which POSTs still run */
 trait ReadOnlyGuard
 {
     /** POST actions that change nothing */

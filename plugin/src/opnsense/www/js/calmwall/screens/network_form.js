@@ -1,7 +1,6 @@
 /*
- * New network and network detail / edit.
- * Both use the same form state (cw/payload.js) and the same "What will be done" panel, built
- * from networks/preview (the planner that apply uses).
+ * new network and network detail / edit: one form state (cw/payload.js) and one "What will be done"
+ * panel, built from networks/preview (the planner that apply uses)
  */
 import { h, debounce } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -11,9 +10,9 @@ import { countChanges, applyTemplate, emptyForm, fieldErrors, fromNetwork, isAut
 import { domainLists } from 'cw/domain_lists.js';
 import { trackUnsaved } from 'cw/unsaved.js';
 import { changeList } from 'cw/instant.js';
-import { advancedOnly } from 'cw/mode.js';
+import { advancedOnly, simpleOnly } from 'cw/mode.js';
 import { button, card, confirmDialog, field, icon, loading, notice, pageHeader, protectionChips, stateBadge, templateBadge, toggleRow } from 'cw/ui.js';
-import { flash, highlightNext, refresh } from 'cw/flash.js';
+import { flash, highlightNext, refresh, takeHighlight } from 'cw/flash.js';
 import { pausedBanner, setPaused } from 'cw/protection.js';
 
 const LEASES = [['3600', () => t('1 hour')], ['86400', () => t('1 day')], ['604800', () => t('7 days')]];
@@ -51,8 +50,8 @@ const LEVEL_RANK = { offline: 0, isolated: 1, trusted: 2 };
 const LEVEL_ORDER = ['off', 'malware', 'light', 'balanced', 'strict'];
 
 /**
- * Builds the editable sections. ctx: {form, templates, base, filters, onChange, isNew, slug, suggestFor}
- * Returns {sections: Node[], showErrors(errors), refreshSecurity()}
+ * builds the editable sections. ctx: {form, templates, base, filters, onChange, isNew, slug, suggestFor}
+ * returns {sections: Node[], showErrors(errors), refreshSecurity()}
  */
 function buildSections(ctx) {
     const inputs = {};
@@ -61,7 +60,7 @@ function buildSections(ctx) {
     // validation messages appear only for fields the user touched, or for all after Create
     // server errors after a save are always shown
     const touched = new Set();
-    // fields the person typed into (a focus without typing does not count; an emptied field follows again)
+    // fields the user typed into (a focus without typing does not count; an emptied field follows again)
     const typed = new Set();
     let suggestSeq = 0;
     let showAll = false;
@@ -96,7 +95,7 @@ function buildSections(ctx) {
         return f.wrap;
     };
 
-    // 1. Type: tiles on New network; on an existing network a badge + "Change type…", so the
+    // 1. type: tiles on New network; on an existing network a badge + "Change type…", so the
     // network page does not look like the New network form
     const tiles = h('div', { class: 'cw-tiles', role: 'radiogroup', 'aria-label': t('Type of network') });
     const hint = h('div', { class: 'cw-template-hint' });
@@ -171,7 +170,7 @@ function buildSections(ctx) {
                     return;
                 }
                 Object.assign(ctx.form, applyTemplate(ctx.form, tpl));
-                // the name follows the type card until the person types their own
+                // the name follows the type card until the user types their own
                 if (!typed.has('name') && inputs.name) {
                     const name = uniqueName(tpl.network_name, ctx.existingNames || []);
                     inputs.name.value = name;
@@ -180,8 +179,8 @@ function buildSections(ctx) {
                 renderTiles();
                 refreshSecurity();
                 ctx.onChange();
-                // New network: each template suggests its own tag, the addresses follow, unless
-                // the user typed a tag. Existing networks never change tag or addresses.
+                // new network: each template suggests its own tag, the addresses follow, unless
+                // the user typed a tag; existing networks never change tag or addresses
                 if (ctx.isNew && ctx.suggestFor && !touched.has('tag')) {
                     const ask = ++suggestSeq;
                     let suggestion = null;
@@ -199,7 +198,7 @@ function buildSections(ctx) {
     // defined below with the security section; used by the type badge
     let differsFromTemplate = () => false;
 
-    // 2. Network
+    // 2. network
     const showAddresses = (next) => {
         for (const name of ['subnet', 'prefix', 'gateway', 'dhcp_start', 'dhcp_end']) {
             if (inputs[name] && inputs[name].value !== next[name]) {
@@ -225,7 +224,7 @@ function buildSections(ctx) {
         ? t('A number from 2 to 4094. The addresses follow the tag (for tags up to 255).')
         : t('A number from 2 to 4094.');
 
-    // 3. Addresses and DNS
+    // 3. addresses and DNS
     const prefixSelect = h('select', { onchange: (e) => { touched.add('prefix'); showAddresses(changePrefix(ctx.form, e.target.value)); } },
         PREFIXES.map((p) => h('option', { value: String(p) }, t('/%d — %d addresses', p, hostCount(p)))));
     prefixSelect.value = ctx.form.prefix;
@@ -309,13 +308,13 @@ function buildSections(ctx) {
     inputs.ipv6_mode = ipv6Select;
 
     // DNS filter: levels, "Off" only under Advanced
-    // measured entries and memory per level, and the RAM guard, come from the router (templates/list)
+    // "about N names", memory per level and the RAM guard come from the router (templates/list)
     const FILTERS = (ctx.filters || []).filter((f) => f.id !== 'off')
         .map((f) => [f.id, f.id === 'balanced' ? t('%s (recommended)', f.name) : f.name, f.line, f]);
     const savedFilter = ctx.form.dns_filter; // stays selectable even when it no longer fits
     const filterSelect = h('select', { id: 'cw-dns-filter', onchange: (e) => { setValue('dns_filter', e.target.value); refreshFilter(); } },
         FILTERS.map(([v, label, , f]) => h('option', { value: v, disabled: Boolean(f.problem) && v !== ctx.form.dns_filter },
-            f.memory ? t('%s — %s entries, about %s of memory', label, f.entries.toLocaleString(), f.memory) : label)));
+            levelOptionText(f, label, ctx.inUse))));
     inputs.dns_filter = filterSelect;
     const filterLine = h('p', { class: 'cw-muted cw-small' });
     const kidsLine = h('p', { class: 'cw-muted cw-small', id: 'cw-kids-lists' });
@@ -390,6 +389,7 @@ function buildSections(ctx) {
         }
         const chosen = FILTERS.find(([v]) => v === ctx.form.dns_filter);
         filterLine.textContent = off ? '' : ((chosen && problem(chosen[3])) || chosen?.[2] || '');
+        drawCount();
         const extra = ctx.kidsExtra || {};
         kidsLine.textContent = kids && !off ? (extra.memory
             ? t('Kids also blocks adult sites and search engines without SafeSearch: %s more entries, about %s more memory.', Number(extra.entries).toLocaleString(), extra.memory)
@@ -423,7 +423,11 @@ function buildSections(ctx) {
     const ownToggle = toggleRow(t('Own DNS filter settings'),
         t('Off: this network uses the router-wide level and lists. On: its own level and lists; they cost extra memory.'),
         Boolean(ctx.form.dns_own), { onchange: (e) => { setValue('dns_own', e.target.checked); drawOwn(); } });
+    // the network's level in use, its own or the router-wide one, until the user changes it
+    const [count, drawCount] = countLine('cw-dns-count', ctx.dnsCount, FILTERS.find(([v]) => v === ctx.inUse)?.[3].name || '',
+        () => Boolean(ctx.form.dns_own) === Boolean(ctx.saved?.dns_own) && (!ctx.form.dns_own || ctx.form.dns_filter === ctx.inUse));
     const drawOwn = () => {
+        drawCount();
         ownBody.hidden = !ctx.form.dns_own;
         wideLine.hidden = Boolean(ctx.form.dns_own);
         if (!ctx.form.dns_own) {
@@ -432,16 +436,16 @@ function buildSections(ctx) {
     };
     drawOwn();
     const filterBlock = h('div', { class: 'cw-dns-filter' },
-        h('h3', null, t('DNS filter')), ownToggle, ownCost, wideLine, ownBody);
+        h('h3', null, t('DNS filter')), ownToggle, ownCost, count, wideLine, ownBody);
 
-    // 4. Security: the template is only a starting point, every network's level and toggles
-    // are editable. Less safe than the template -> a plain warning.
+    // 4. security: the template is only a starting point, every network's level and toggles
+    // are editable; less safe than the template -> a plain warning
     const security = h('div', { class: 'cw-security' });
     const accessLine = h('p', { class: 'cw-access-line' });
     // radio cards, built once so keyboard focus survives a refresh
     const levelGroup = `cw-level-${Math.random().toString(36).slice(2, 8)}`;
     const levelRadios = {};
-    const levelCards = h('fieldset', { class: 'cw-level-cards' },
+    const levelCards = h('fieldset', { class: 'cw-level-cards', id: 'cw-access-level', 'data-cw-target': 'level' },
         h('legend', null, t('Access level')),
         LEVELS.map(([level, name, line]) => {
             levelRadios[level] = h('input', {
@@ -586,10 +590,55 @@ function buildSections(ctx) {
     const showOwnCost = (line) => {
         ownCost.textContent = ctx.form.dns_own ? (line || '') : '';
     };
-    return { sections, showErrors, revealAll, refreshSecurity, showAccess, showOwnCost };
+    return { sections, showErrors, revealAll, refreshSecurity, showAccess, showOwnCost, count, drawCount };
 }
 
 /** the "What will be done in OPNsense" panel */
+/** a level in a choice: the one in use shows its real names under the choice, the others the website's count */
+export function levelOptionText(f, label, inUse) {
+    if (!f.memory) {
+        return label;
+    }
+    return f.id !== inUse && f.about > 0
+        ? t('%s — about %s names, about %s of memory', label, Number(f.about).toLocaleString(), f.memory)
+        : t('%s — about %s of memory', label, f.memory);
+}
+
+/** "Balanced · 330,259 names · 12 Dec 2026" while the shown level is the one in use */
+export function countLine(id, count, levelName, isInUse) {
+    const p = h('p', { class: 'cw-muted cw-small cw-filter-count', id });
+    const draw = (next) => {
+        if (next !== undefined) {
+            count = next;
+        }
+        p.hidden = !count || !isInUse();
+        p.textContent = p.hidden ? '' : `${levelName} · ${count}`;
+    };
+    draw();
+    return [p, draw];
+}
+
+/** right after an apply the new list is still loading: ask again every 10 s, for up to 10 minutes, while the line is on the page */
+export function followCount(line, pending, ask) {
+    let tries = 60;
+    const next = async () => {
+        if (!line.isConnected || tries-- <= 0) {
+            return;
+        }
+        try {
+            if (!(await ask())) {
+                return;
+            }
+        } catch (e) {
+            // the router is busy: try again
+        }
+        setTimeout(next, 10000);
+    };
+    if (pending) {
+        setTimeout(next, 10000);
+    }
+}
+
 export function planPanel() {
     const list = h('ol', { class: 'cw-plan-steps' });
     const notes = h('div', { class: 'cw-plan-notes' });
@@ -682,7 +731,7 @@ export async function renderNew(el) {
     form.dhcp_lease = String(suggest.dhcp_lease || 86400);
 
     const panel = planPanel();
-    // Create stays enabled: pressing it with problems marks every field
+    // create stays enabled: pressing it with problems marks every field
     const create = button(t('Create network'), { kind: 'primary' });
     let previewOk = false;
     const cancel = h('a', { href: '#/networks', class: 'cw-btn cw-btn-secondary' }, t('Cancel'));
@@ -711,7 +760,7 @@ export async function renderNew(el) {
             if (r.ok) {
                 // back to the list, with the new card highlighted
                 flash('success', t('Network "%s" was created.', ctx.form.name));
-                highlightNext(r.uuid);
+                highlightNext(`networks:${r.uuid}`);
                 window.location.hash = '#/networks';
                 return;
             }
@@ -739,6 +788,8 @@ export async function renderNew(el) {
 }
 
 export async function renderDetail(el, { uuid }) {
+    // taken before the API calls, so a slow router does not let the key expire
+    const part = takeHighlight(`network:${uuid}:`);
     el.replaceChildren(loading());
     const [info, { templates, dns_filters: filters, dns_filter_kids: kidsExtra, dns_list_info: listInfo, router_dns: routerDns }, suggest, all] = await Promise.all([
         api(`networks/info/${encodeURIComponent(uuid)}`), api('templates/list'), api('networks/suggest'),
@@ -765,6 +816,7 @@ export async function renderDetail(el, { uuid }) {
     let updateBar = () => {};
     const ctx = {
         form, templates, base: suggest.address_base, filters, kidsExtra, listInfo, routerDns, saved, isNew: false, slug: net.slug, uuid,
+        inUse: net.dns_filter_in_use, dnsCount: net.dns_count,
         openInbound: suggest.open_inbound || [],
         existingNames: all.rows.filter((r) => r.uuid !== uuid).map((r) => r.name),
         onChange: () => {
@@ -778,6 +830,11 @@ export async function renderDetail(el, { uuid }) {
         },
     };
     const ui = buildSections(ctx);
+    followCount(ui.count, net.dns_count_pending, async () => {
+        const next = (await api(`networks/info/${encodeURIComponent(uuid)}`)).network || {};
+        ui.drawCount(next.dns_count);
+        return next.dns_count_pending;
+    });
     const check = wireLiveChecks(ctx, ui, panel, uuid, (ok) => { checked = ok; updateBar(); });
     updateBar = trackUnsaved({
         count: () => {
@@ -803,8 +860,12 @@ export async function renderDetail(el, { uuid }) {
         h('p', { class: 'cw-muted cw-small' }, net.interface
             ? t('In OPNsense: interface %s (%s), device %s', net.interface, net.slug, net.vlan_device)
             : t('Not created in OPNsense yet.')),
+        // Simple hides the access level: say why the access map shows this network without internet
+        net.access_level === 'offline' ? simpleOnly(h('p', { class: 'cw-offline-line', 'data-cw-target': 'level' },
+            t('This network has no internet: its access level is No internet. Change it in Advanced mode.'))) : null,
         toggleRow(t('Pause internet'), t('Devices in this network lose the internet until you resume it. Everything else keeps working.'),
             Boolean(net.paused), {
+                id: 'cw-pause-internet',
                 onchange: async (e) => {
                     const want = e.target.checked;
                     e.target.disabled = true;
@@ -920,4 +981,11 @@ export async function renderDetail(el, { uuid }) {
         card({ class: 'cw-form-section cw-danger-zone' }, h('h2', null, t('Danger zone')),
             h('p', { class: 'cw-muted' }, t('Deleting removes the VLAN, the interface, the DHCP settings and the firewall rules of this network from OPNsense.')),
             deleteButton));
+    // opened from the access map: the control behind the Internet cell; the hidden one of a pair is skipped
+    const target = part === 'pause' ? el.querySelector('#cw-pause-internet')
+        : part === 'level' ? [...el.querySelectorAll('[data-cw-target="level"]')].find((n) => n.offsetParent !== null) : null;
+    if (target) {
+        target.classList.add('is-highlighted');
+        target.scrollIntoView({ block: 'center' });
+    }
 }

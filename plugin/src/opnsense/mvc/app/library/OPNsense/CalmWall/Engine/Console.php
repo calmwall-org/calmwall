@@ -8,12 +8,11 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The lines on the router's console at every start: where to open CalmWall. The address is read at
- * boot (it changes when the setup moves the LAN), never fixed in the installer image.
+ * the lines on the router's console at every start: where to open CalmWall; the address is read at
+ * boot (it changes when the setup moves the LAN), never fixed in the installer image
  */
 final class Console
 {
-    /** @return string[] */
     public static function lines(string $lanAddress, bool $live): array
     {
         $where = Ip4::isAddress($lanAddress) ? "https://$lanAddress/ui/calmwall" : Text::t("the router's address with /ui/calmwall");
@@ -26,9 +25,8 @@ final class Console
     }
 
     /**
-     * Printed under getty's login prompt: whole lines (the console does not add the carriage return),
-     * then the prompt again, so the screen does not look stuck.
-     * @param string[] $lines
+     * printed under getty's login prompt: whole lines (the console does not add the carriage return),
+     * then the prompt again, so the screen does not look stuck
      */
     public static function screen(array $lines): string
     {

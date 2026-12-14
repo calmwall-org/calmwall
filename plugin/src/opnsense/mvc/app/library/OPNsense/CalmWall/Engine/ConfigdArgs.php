@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Every "%s" configd passes to the root-run CalmWall scripts is checked against its kind first;
- * anything that does not fit becomes the kind's empty value (null for an address).
+ * every "%s" configd passes to the root-run CalmWall scripts is checked against its kind first;
+ * anything that does not fit becomes the kind's empty value (null for an address)
  */
 final class ConfigdArgs
 {
@@ -34,6 +34,7 @@ final class ConfigdArgs
         'leave_plan' => ['flag'],
         'ids_job_start' => ['hex', 'ids_op', 'note'],
         'ids_job_seen' => ['hex'],
+        'power' => ['power'],
     ];
 
     /** kinds that are one of a fixed set of words */
@@ -46,9 +47,9 @@ final class ConfigdArgs
         'dns_providers' => ['both', 'cloudflare', 'quad9'],
         'flag' => ['0', '1'],
         'ids_op' => ['set', 'allow', 'unallow', 'try_block'],
+        'power' => ['restart', 'shutdown'],
     ];
 
-    /** @return list<string|null> one checked value per "%s" of the action */
     public static function read(string $action, array $args): array
     {
         $out = [];
@@ -60,8 +61,8 @@ final class ConfigdArgs
     }
 
     /**
-     * Only an address, lower-case hex, a backup id, base64url or a fixed word comes back: safe as a
-     * file name part, a URL part, a shell word and HTML text.
+     * only an address, lower-case hex, a backup id, base64url or a fixed word comes back: safe as a
+     * file name part, a URL part, a shell word and HTML text
      *
      * @psalm-taint-escape file
      * @psalm-taint-escape ssrf

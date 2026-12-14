@@ -117,6 +117,8 @@
             <wizard_lease type="TextField">
                 <Mask>/^(\d{1,10};[0-9a-f=,-]{1,2000})?$/</Mask>
             </wizard_lease>
+            <!-- root's landing page was set to CalmWall once (image install); never set again -->
+            <landing_set type="BooleanField"><Required>Y</Required><Default>0</Default></landing_set>
             <ui_mode type="OptionField">
                 <Required>Y</Required><Default>simple</Default>
                 <OptionValues><simple>simple</simple><advanced>advanced</advanced></OptionValues>

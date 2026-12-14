@@ -1,5 +1,5 @@
 /*
- * Overview. Every number is read from OPNsense (overview/stats); unknown stays "—", never made up.
+ * Overview; every number is read from OPNsense (overview/stats); unknown stays "—", never made up
  */
 import { h, word } from 'cw/dom.js';
 import { t, tn } from 'cw/i18n.js';
@@ -8,7 +8,7 @@ import { findDns } from 'cw/dnsfix.js';
 import { button, card, changeButton, confirmDialog, formatTime, justMovedNotice, linkButton, loading, notice, pageHeader, protectionChips, templateBadge } from 'cw/ui.js';
 import { dismissOffer, isSimple, isViewOnly, mode, setMode, simpleOnly } from 'cw/mode.js';
 import { flash, refresh } from 'cw/flash.js';
-import { statusStrips, trafficLight } from 'cw/screens/health.js';
+import { healthBadge, statusStrips, trafficLight } from 'cw/screens/health.js';
 import { undoLastChange } from 'cw/screens/backups.js';
 import { overviewNotices, updateProblem } from 'cw/screens/updates.js';
 import { statusLine } from 'cw/screens/ids.js';
@@ -164,6 +164,7 @@ export function routerCard(stats) {
             stats.header?.boot ? t('up %s', formatDuration(stats.now - stats.header.boot)) : null].filter(Boolean).join(' · ') || null,
         r.devices ? h('a', { href: '#/devices', class: 'cw-link cw-devices-link' }, tn('%s device online', '%s devices online', r.devices, num(r.devices)))
             : t('%s devices online', num(r.devices)),
+        stats.header?.opnsense ? h('div', { class: 'cw-muted cw-tiny cw-router-version' }, `OPNsense ${stats.header.opnsense}`) : null,
     ]);
 }
 
@@ -173,7 +174,7 @@ export function routerDate(ymd) {
     return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-/** Internet traffic: 24 hours / this month ("month starts on day N") */
+/** internet traffic: 24 hours / this month ("month starts on day N") */
 function trafficCard(stats) {
     const tr = stats.traffic;
     let period = 'day';
@@ -209,12 +210,12 @@ function trafficCard(stats) {
         body);
 }
 
-/** Internet traffic right now: read while the page is open and visible, nothing stored */
+/** internet traffic right now: read while the page is open and visible, nothing stored */
 function liveCard() {
     const now = h('p', { class: 'cw-small cw-live-now' }, t('Measuring…'));
     const chart = h('div', { class: 'cw-live-chart' });
-    const el = card({ class: 'cw-live-card' }, h('h2', null, t('Internet right now')), now, chart,
-        h('p', { class: 'cw-muted cw-tiny' }, t('The last minute, updated every 2 seconds while this page is open')));
+    const el = card({ class: 'cw-live-card' }, h('div', { class: 'cw-live-head' }, h('h2', null, t('Internet right now')), now), chart,
+        h('p', { class: 'cw-muted cw-tiny' }, t('The last minute, updated every second while this page is open')));
     let state = live.start();
     let delay = live.EVERY;
     const draw = (problem) => {
@@ -225,7 +226,7 @@ function liveCard() {
         const t1 = state.points.length ? state.points.at(-1)[0] : 0;
         chart.replaceChildren(lineChart([{ points: state.points.map((p) => [p[0], p[1]]), kind: 'down', fill: true },
             { points: state.points.map((p) => [p[0], p[2]]), kind: 'up' }],
-        { t0: t1 - (live.POINTS - 1) * (live.EVERY / 1000), t1, width: Math.max(300, chart.clientWidth || 600), height: 130, class: 'cw-live-svg', unit: (m) => formatRate(m),
+        { t0: t1 - (live.POINTS - 1) * (live.EVERY / 1000), t1, width: Math.max(300, chart.clientWidth || 600), height: 130, class: 'cw-live-svg', smooth: true, unit: (m) => formatRate(m),
             label: t('Internet traffic in the last minute') }));
         for (const row of document.querySelectorAll('.cw-pernet-card [data-network]')) {
             const v = state.networks[row.dataset.network];
@@ -361,8 +362,6 @@ export function headerLine(stats) {
     }
     const hd = stats.header;
     return [
-        hd.boot ? t('Router up %s', formatDuration(stats.now - hd.boot)) : null,
-        hd.opnsense ? `OPNsense ${hd.opnsense}` : null,
         hd.calmwall ? `CalmWall ${hd.calmwall}` : null,
         // the same fact as Health and the Firewall page; without it, no claim either way
         !Array.isArray(hd.open_inbound) ? null
@@ -398,12 +397,18 @@ export function lightExtra(stats, overview) {
     return parts.join(' · ');
 }
 
+/** the bar and the menu's Health count from one answer; a missed check leaves the count as it was */
+function strips(summary, facts) {
+    healthBadge(summary);
+    return statusStrips(summary, facts);
+}
+
 /** the status cards are asked again this often while the page is open and visible */
 const RECHECK = 45000;
 
 /**
- * Keeps the status cards true while the page stays open; a missed check shows them as stale, never
- * the old state as true. parts: [element, make(overview, checked, stale)]; after: its own request.
+ * keeps the status cards true while the page stays open; a missed check shows them as stale, never
+ * the old state as true. parts: [element, make(overview, checked, stale)]; after: its own request
  */
 function recheck(parts, overview, after = null) {
     const els = parts.map(([el]) => el);
@@ -455,7 +460,7 @@ async function renderView(el) {
     const stats = statsRes && statsRes.status === 'ok' ? statsRes : null;
     const c = overview.counts;
     const status = (o, at, stale) => h('div', { class: 'cw-overview-status' },
-        stale ? notCheckedLight(at) : statusStrips(o.health, c.networks ? tn('%s network', '%s networks', c.networks, c.networks) : ''),
+        stale ? notCheckedLight(at) : strips(o.health, c.networks ? tn('%s network', '%s networks', c.networks, c.networks) : ''),
         h('div', { class: 'cw-status-grid cw-two' }, internetCard(o.cards.internet, stats, at, stale), routerCard(stats)));
     const first = status(overview, Math.floor(Date.now() / 1000));
     recheck([[first, status]], overview);
@@ -479,7 +484,7 @@ export async function render(el) {
         api('updates/status').catch(() => null), api('overview/stats').catch(() => null)]);
     const stats = statsRes && statsRes.status === 'ok' ? statsRes : null;
     // traffic light = summary of the Health screen, with the short summary
-    const lightOf = (o, at, stale) => (stale ? notCheckedLight(at) : statusStrips(o.health, lightExtra(stats, o)));
+    const lightOf = (o, at, stale) => (stale ? notCheckedLight(at) : strips(o.health, lightExtra(stats, o)));
     const gridOf = (o, at, stale) => h('div', { class: 'cw-status-grid cw-four' },
         internetCard(o.cards.internet, stats, at, stale),
         stale ? notChecked('protection', t('Protection'), at) : protectionCard(o.cards.protection, stats),

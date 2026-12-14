@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * The LAN's move to new addresses (setup wizard), with no confirm window and no rollback: it runs
- * after the apply answered, as the last step. Pure: the caller runs the actions.
+ * the LAN's move to new addresses (setup wizard), with no confirm window and no rollback: it runs
+ * after the apply answered, as the last step; pure: the caller runs the actions
  */
 final class LanMove
 {
@@ -28,11 +28,7 @@ final class LanMove
         return $m !== null && in_array($m['state'] ?? '', ['waiting', 'running'], true) && $now - (int)($m['since'] ?? 0) < self::STUCK;
     }
 
-    /**
-     * $plan() plans again with the moved LAN: what follows its addresses, e.g. the DNS filter's networks.
-     * @return array{status: string, moved: bool, written: bool, step: string, message: string, ids_after: bool}
-     *   written: the new address is in the config (active at the latest after a restart)
-     */
+    /** $plan() plans again with the moved LAN: what follows its addresses, e.g. the DNS filter's networks */
     public static function run(array $deferred, callable $exec, callable $plan): array
     {
         $moved = false;

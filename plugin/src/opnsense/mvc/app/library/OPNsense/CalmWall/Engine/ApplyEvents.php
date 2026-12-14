@@ -10,16 +10,11 @@ namespace OPNsense\CalmWall\Engine;
 use OPNsense\CalmWall\Adapter\Events;
 
 /**
- * The events of one apply: one per network it changed, one for the router-wide steps, and the
- * failed router-wide step, which is written first so "Applied" never follows a failure.
+ * the events of one apply: one per network it changed, one for the router-wide steps, and the
+ * failed router-wide step, which is written first so "Applied" never follows a failure
  */
 final class ApplyEvents
 {
-    /**
-     * @param array $failed uuid => message (pre-flight and failed networks)
-     * @param array $log Executor log ([op, network, result, message])
-     * @return string|null the failure line of a failed router-wide step
-     */
     public static function write(Events $events, array $before, array $actions, array $failed, array $details, array $log,
         array $by = ['', '']): ?string
     {
@@ -88,8 +83,8 @@ final class ApplyEvents
     }
 
     /**
-     * The step in plain words that a failed action belongs to: its own step text, or the one of the
-     * action before it that it puts into effect ("gw.apply" after "gw.set"). '' when none.
+     * the step in plain words that a failed action belongs to: its own step text, or the one of the
+     * action before it that it puts into effect ("gw.apply" after "gw.set"). '' when none
      */
     public static function stepOf(array $actions, string $op): string
     {

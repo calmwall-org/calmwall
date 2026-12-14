@@ -1,7 +1,6 @@
 /*
- * "Find a DNS that works" and "Try encrypted again": the router tests the DNS choices with a real
- * lookup, saves the first that works (a backup first) and applies it like any change (the confirm
- * window, Undo on the Backups page). Nothing changes when none works.
+ * "Find a DNS that works" and "Try encrypted again": the router tests each choice with a real lookup,
+ * saves the first that works (backup first) and applies it like any change; none works, nothing changes
  */
 import { t } from 'cw/i18n.js';
 import { api } from 'cw/api.js';

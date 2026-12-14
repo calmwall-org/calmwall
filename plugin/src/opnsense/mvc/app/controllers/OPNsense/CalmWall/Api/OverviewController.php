@@ -25,8 +25,8 @@ use OPNsense\IDS\IDS;
 use OPNsense\Unbound\Unbound;
 
 /**
- * GET /api/calmwall/overview/get — data for the Overview page.
- * Every card reports real data or a neutral "not set up" state, never fake data.
+ * GET /api/calmwall/overview/get — data for the Overview page;
+ * every card reports real data or a neutral "not set up" state, never fake data
  */
 class OverviewController extends ApiControllerBase
 {
@@ -178,8 +178,8 @@ class OverviewController extends ApiControllerBase
 
 
     /**
-     * Protection card: the firewall and the threat lists, never DNS.
-     * Red for an emergency stop or a paused network, amber when a network is less safe than its type.
+     * Protection card: the firewall and the threat lists, never DNS;
+     * red for an emergency stop or a paused network, amber when a network is less safe than its type
      */
     private function protection(): array
     {
@@ -194,7 +194,6 @@ class OverviewController extends ApiControllerBase
         $parts = [];
         $parts[] = \OPNsense\CalmWall\Engine\Rules::scanLine($live);
         $parts[] = $lists !== [] ? Text::n('%d threat list on', '%d threat lists on', count($lists)) : Text::t('Threat lists off');
-        // threat protection: "Threat protection: Level 3, blocking" / off (amber unless kept off by choice)
         $parts[] = !empty($settings['ids_enabled'])
             ? Text::t('Active Protection: level %d, %s', $settings['ids_level'], \OPNsense\CalmWall\Engine\Ids::effectiveMode($settings) === 'block' ? Text::t('blocks threats') : Text::t('only warns'))
             : ((string)(new IDS())->general->enabled === '1' ? Text::t('Intrusion detection, managed in OPNsense')
@@ -232,10 +231,13 @@ class OverviewController extends ApiControllerBase
     }
 
     /** "Filter: Balanced in all 3 networks" / "Filter in 2 of 3 networks" / "Filter off" (on the DNS card) */
-    private static function filterLine(): array
+    /** the LAN's static address from the configuration: what filterSources needs, without the slow Facts::collect() */
+    private static function lanFacts(array $s): array
     {
-        $mdl = new \OPNsense\CalmWall\CalmWall();
-        return \OPNsense\CalmWall\Engine\Filters::summary($mdl->settingsArray(), $mdl->networksArray());
+        $lan = (string)($s['trunk_interface'] ?? '');
+        $if = $lan !== '' ? (Config::getInstance()->object()->interfaces->$lan ?? null) : null;
+        return ['interfaces' => $if !== null && \OPNsense\CalmWall\Engine\Ip4::isAddress((string)$if->ipaddr)
+            ? [$lan => ['ipv4' => [[(string)$if->ipaddr, (int)$if->subnet]]]] : []];
     }
 
     private function dns(): array
@@ -244,9 +246,14 @@ class OverviewController extends ApiControllerBase
         $unbound = new Unbound();
         $forwarding = (string)$unbound->forwarding->enabled === '1';
         $s = (new \OPNsense\CalmWall\CalmWall())->settingsArray();
-        [$filterOn, $filter, $off] = self::filterLine();
+        $nets = (new \OPNsense\CalmWall\CalmWall())->networksArray();
         $lists = \OPNsense\CalmWall\Adapter\Dnsbl::facts();
         $state = \OPNsense\CalmWall\Engine\Filters::listsState($lists['built'], $lists['loaded'], $lists['broken'], time());
+        // the router-wide level's real names, as the DNS page shows them
+        $sources = \OPNsense\CalmWall\Engine\Planner::filterSources($s, $nets, self::lanFacts($s));
+        $count = $state !== 'ok' ? null
+            : \OPNsense\CalmWall\Adapter\Dnsbl::countLines([[\OPNsense\CalmWall\Engine\FilterCount::routerWideSubnet($sources, $s, $nets), '']], $sources)[0];
+        [$filterOn, $filter, $off] = \OPNsense\CalmWall\Engine\Filters::summary($s, $nets, $count);
         // the same lists state as Health: never "filter on" while Health says the lists fail
         $fault = $filterOn && in_array($state, ['missing', 'broken', 'stuck'], true);
         if ($filterOn && in_array($state, ['loading', 'first'], true)) {

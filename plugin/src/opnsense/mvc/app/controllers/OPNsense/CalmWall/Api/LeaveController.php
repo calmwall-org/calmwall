@@ -22,7 +22,7 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 
-/** Remove CalmWall: keep the network, or remove everything CalmWall made (then the normal confirm window). */
+/** remove CalmWall: keep the network, or remove everything CalmWall made (then the normal confirm window) */
 class LeaveController extends ApiControllerBase
 {
     use ReadOnlyGuard;

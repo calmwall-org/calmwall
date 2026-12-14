@@ -7,7 +7,7 @@
 
 namespace OPNsense\CalmWall\Adapter;
 
-/** The parts of a config.xml (current or a backup) that RestorePlan needs; never loads the copy */
+/** the parts of a config.xml (current or a backup) that RestorePlan needs; never loads the copy */
 class ConfigReader
 {
     public static function file(string $path): ?array

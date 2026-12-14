@@ -15,8 +15,8 @@ use OPNsense\CalmWall\Engine\Text;
 use OPNsense\CalmWall\Engine\Updates;
 
 /**
- * Updates on the router, root only. The install runs in a worker under OPNsense's firmware lock, so
- * its own firmware page shows it busy, and never inside the PHP request it replaces.
+ * Updates on the router, root only; the install runs in a worker under OPNsense's firmware lock, so
+ * its own firmware page shows it busy, and never inside the PHP request it replaces
  */
 class Updater
 {
@@ -49,8 +49,8 @@ class Updater
     private static bool $locked = false;
 
     /**
-     * Never wait long: configd threads all waiting here would starve the holder's own configd calls
-     * (Health), a deadlock. Without the lock a process only reads.
+     * never wait long: configd threads all waiting here would starve the holder's own configd calls
+     * (Health), a deadlock; without the lock a process only reads
      */
     public static function lock(int $wait = 5): bool
     {
@@ -127,7 +127,7 @@ class Updater
         return is_array($f) ? $f : [];
     }
 
-    /** os-calmwall as our own check found it: only the signed CalmWall repository offers it */
+    /** os-calmwall as CalmWall's own check found it: only the signed CalmWall repository offers it */
     private static function withCalmWall(array $firmware, array $state): array
     {
         if ($firmware === []) {
@@ -174,7 +174,7 @@ class Updater
         return strtolower((string)($r['status'] ?? '')) === 'ok';
     }
 
-    /** compat data: our signed catalogue as our own check fetched it (RepositoryFacts::refresh), else the shipped file */
+    /** compat data: the signed catalogue from CalmWall's own check (RepositoryFacts::refresh), else the shipped file */
     public static function compat(array $firmware): array
     {
         $repo = null;
@@ -251,6 +251,7 @@ class Updater
             'security_waiting' => Notices::securityWaiting($notices, $r['rows'], time()),
             'busy' => self::firmwareBusy(),
             'job' => $state['job'] ?? null,
+            'settling' => Updates::settling($state['job'] ?? null, self::booted(...), time(), self::SETTLE),
             'last' => $state['last'] ?? null,
             'undo' => $undo,
             'changes_since' => $changes,
@@ -325,7 +326,7 @@ class Updater
         if (self::firmwareBusy()) {
             return ['status' => 'busy'];
         }
-        // our own repository, also under a test switch (its repository is a local file one)
+        // the CalmWall repository, also under a test switch (its repository is a local file one)
         $offer = RepositoryFacts::refresh();
         $state['repo_verify'] = $offer['verify'];
         $state['repo_version'] = $offer['version'];
@@ -478,10 +479,7 @@ class Updater
         return $name;
     }
 
-    /**
-     * "Update CalmWall": pre-checks, backup, boot environment, package copy, then the worker.
-     * @param bool $night the night install
-     */
+    /** "Update CalmWall": pre-checks, backup, boot environment, package copy, then the worker */
     public static function installCalmWall(bool $night = false): array
     {
         // cheap first: an update that already runs answers "busy" at once, before the slow Health
@@ -563,7 +561,7 @@ class Updater
     private static function startWorker(string $action, string $arg): void
     {
         self::unlock();
-        // OPNsense's launcher takes the firmware lock and runs our script in its output framework
+        // OPNsense's launcher takes the firmware lock and runs CalmWall's script in its output framework
         exec('/usr/sbin/daemon -f ' . self::LAUNCHER . ' -s ' . escapeshellarg(self::WORKER) . ' '
             . escapeshellarg($action) . ' ' . escapeshellarg($arg));
     }
@@ -608,8 +606,8 @@ class Updater
     }
 
     /**
-     * Runs in the NEW CalmWall after an install, or for a job whose worker died. Health and the
-     * restore call configd, so they run without the update lock.
+     * runs in the NEW CalmWall after an install, or for a job whose worker died; Health and the
+     * restore call configd, so they run without the update lock
      */
     public static function finish(bool $pkgOk, int $wait = 300): array
     {
@@ -745,11 +743,16 @@ class Updater
         return ['status' => 'ok', 'job' => $job];
     }
 
+    private static function booted(): int
+    {
+        preg_match('/sec = (\d+)/', (string)shell_exec('/usr/bin/timeout -f 10 /sbin/sysctl -n kern.boottime'), $m);
+        return (int)($m[1] ?? 0);
+    }
+
     /** seconds until the router has been up long enough for Health to judge an update */
     public static function settleWait(): int
     {
-        preg_match('/sec = (\d+)/', (string)shell_exec('/usr/bin/timeout -f 10 /sbin/sysctl -n kern.boottime'), $m);
-        return max(0, self::SETTLE + 5 - (time() - (int)($m[1] ?? 0)));
+        return max(0, self::SETTLE + 5 - (time() - self::booted()));
     }
 
     /** the OPNsense update ended (without a restart, or at boot after one) */
@@ -763,13 +766,13 @@ class Updater
         }
         $log = (string)RootFile::read(self::FIRMWARE_LOCK);
         // a restart since the job started counts as "at boot", also when the boot hook missed it
-        preg_match('/sec = (\d+)/', (string)shell_exec('/usr/bin/timeout -f 10 /sbin/sysctl -n kern.boottime'), $m);
-        $atBoot = $atBoot || (int)($m[1] ?? 0) > (int)$job['started'];
+        $booted = self::booted();
+        $atBoot = $atBoot || $booted > (int)$job['started'];
         if (!$atBoot && str_contains($log, '***REBOOT***')) {
             return null; // the router is about to restart: the boot hook finishes
         }
         // services are still coming up: not judged yet, the boot hook and cron come back
-        if ($atBoot && time() - (int)($m[1] ?? 0) < self::SETTLE) {
+        if ($atBoot && time() - $booted < self::SETTLE) {
             return null;
         }
         $job = self::claim('opnsense', $atBoot ? 60 : 0);
@@ -796,8 +799,8 @@ class Updater
     }
 
     /**
-     * Back to the boot environment from before the update. /conf is inside it, so the current
-     * settings are copied in there first as a backup.
+     * back to the boot environment from before the update. /conf is inside it, so the current
+     * settings are copied in there first as a backup
      */
     public static function undoOpnsense(): array
     {
@@ -960,7 +963,7 @@ class Updater
         $why = '';
         // a test switch is a fail of its own; it must not hide the decision under test
         $fails = array_filter(self::healthSummary()['ids'], fn($id) => !str_starts_with($id, 'test_switch'));
-        // View only: CalmWall's own update only when the person starts it
+        // View only: CalmWall's own update only when the user starts it
         if (!\OPNsense\CalmWall\CalmWall::viewOnly() && Updates::nightInstall($st['rows']['calmwall'], $mode, $fails !== [], Window::load() !== null)) {
             $r = self::installCalmWall(true);
             $installed = ($r['status'] ?? '') === 'ok';

@@ -7,9 +7,7 @@
 
 namespace OPNsense\CalmWall\Engine;
 
-/**
- * gettext wrapper, so the engine also runs where the gettext extension is missing (unit tests).
- */
+/** gettext wrapper, so the engine also runs where the gettext extension is missing (unit tests) */
 final class Text
 {
     /** time marks are framed by private-use characters: no name, note or host name holds them */

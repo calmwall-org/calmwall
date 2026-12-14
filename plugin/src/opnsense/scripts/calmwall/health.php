@@ -7,8 +7,8 @@
  */
 
 /*
- * Root-only health facts and scan-protection housekeeping, called by configd.
- * The output carries no secrets: only true/false and lists.
+ * root-only health facts and scan-protection housekeeping, called by configd;
+ * the output carries no secrets: only true/false and lists
  */
 
 require_once('script/load_phalcon.php');
@@ -33,7 +33,7 @@ function running(string $process): bool
 }
 
 /**
- * A random name under a TLD, so no cache answers; with $dnssec a TLD's SOA, signed only by the root
+ * a random name under a TLD, so no cache answers; with $dnssec a TLD's SOA, signed only by the root
  * and the TLD, never by one domain. [answers, DNSSEC validated ("ad")]
  */
 function publicDns(string $server, bool $dnssec = false): array
@@ -75,9 +75,49 @@ function threatTables(): array
     return $out;
 }
 
+/** the running or last "Update lists now" (or retry): {at, lists: alias => state before}; /var/run is emptied at boot */
+const REFRESH_MARK = '/var/run/calmwall-lists-refresh';
+
+function refreshMark(): ?array
+{
+    $mark = json_decode((string)@file_get_contents(REFRESH_MARK), true);
+    return is_array($mark) ? $mark : null;
+}
+
 /**
- * Once per boot, 30 minutes after the start (uptime, not the clock; /var/run is emptied at boot):
- * lists whose download failed are loaded again, as by hand: the hash file away, then OPNsense's update.
+ * load lists again as by hand: the hash file away, then OPNsense's update, once. $only: the states the
+ * retry after the start takes; null: every list in use (the button); never while one is still running
+ */
+function refreshLists(?array $only): array
+{
+    // two presses at once: the second waits here and then sees the first one running
+    $lock = fopen(REFRESH_MARK . '.lock', 'c');
+    flock($lock, LOCK_EX);
+    $mdl = new \OPNsense\CalmWall\CalmWall();
+    $tables = threatTables();
+    $now = time();
+    if (\OPNsense\CalmWall\Engine\Threats::refreshing(refreshMark(), $tables, $now, $mdl->settingsArray()) !== []) {
+        return ['status' => 'busy'];
+    }
+    $status = \OPNsense\CalmWall\Engine\Threats::status($mdl->settingsArray(), $tables, $now,
+        !empty(array_filter($mdl->networksArray(), [\OPNsense\CalmWall\Engine\Threats::class, 'usesDoh'])));
+    $plan = \OPNsense\CalmWall\Engine\Threats::refreshPlan($status, $tables, $now, $only);
+    if ($plan['start'] !== []) {
+        file_put_contents(REFRESH_MARK, json_encode(['at' => $now, 'lists' => $plan['start']]));
+        foreach (array_keys($plan['start']) as $alias) {
+            @unlink("/var/db/aliastables/$alias.md5.txt");
+        }
+        (new \OPNsense\Core\Backend())->configdRun('filter refresh_aliases', true);
+    }
+    $lists = \OPNsense\CalmWall\Engine\Threats::LISTS;
+    $idOf = array_combine(array_column($lists, 3), array_keys($lists));
+    return ['status' => 'ok', 'started' => array_map(fn($a) => $idOf[$a], array_keys($plan['start'])),
+        'skipped' => $plan['skip'], 'waiting' => $plan['wait']];
+}
+
+/**
+ * once per boot, 30 minutes after the start (uptime, not the clock; /var/run is emptied at boot):
+ * lists without an address or whose last download failed are loaded again, as by hand
  */
 function listsRetry(): string
 {
@@ -93,14 +133,7 @@ function listsRetry(): string
     $settings = $mdl->settingsArray();
     $networks = $mdl->networksArray();
     $done = [];
-    $status = \OPNsense\CalmWall\Engine\Threats::status($settings, threatTables(), time(),
-        !empty(array_filter($networks, [\OPNsense\CalmWall\Engine\Threats::class, 'usesDoh'])));
-    $aliases = \OPNsense\CalmWall\Engine\Threats::retryAliases($status);
-    foreach ($aliases as $alias) {
-        @unlink("/var/db/aliastables/$alias.md5.txt");
-    }
-    if ($aliases !== []) {
-        (new \OPNsense\Core\Backend())->configdRun('filter refresh_aliases', true);
+    if ((refreshLists(\OPNsense\CalmWall\Engine\Threats::RETRY_STATES)['started'] ?? []) !== []) {
         $done[] = 'threats';
     }
     if (\OPNsense\CalmWall\Adapter\HealthFacts::filtersUsed($settings, $networks, \OPNsense\CalmWall\Adapter\Facts::collect())
@@ -114,7 +147,7 @@ function listsRetry(): string
 try {
     if ($mode === 'health') {
         $cfg = Config::getInstance()->object();
-        // admin password still the factory default "opnsense"? Only the answer leaves this script.
+        // admin password still the factory default "opnsense"? Only the answer leaves this script;
         // null: no root password hash to read, so not known
         $default = null;
         foreach ($cfg->xpath('/*/system/user') as $user) {
@@ -152,6 +185,7 @@ try {
             'updates' => Updater::peek(),
             'background' => Background::facts(),
             'threat_tables' => threatTables(),
+            'threat_refresh' => refreshMark(),
             'ids_watch' => \OPNsense\CalmWall\Adapter\IdsWatch::facts(),
             'ids_rules' => ['last' => \OPNsense\CalmWall\Adapter\RuleUpdates::last(), 'files' => \OPNsense\CalmWall\Adapter\RuleUpdates::filesTime()],
             'log_guard' => \OPNsense\CalmWall\Adapter\LogGuard::facts(),
@@ -177,14 +211,17 @@ try {
             default => ['status' => 'error', 'message' => 'unknown DNS mode'],
         };
     } elseif ($mode === 'threat_tables') {
-        $result = ['status' => 'ok', 'tables' => threatTables()];
+        $result = ['status' => 'ok', 'tables' => threatTables(), 'refresh' => refreshMark()];
+    } elseif ($mode === 'threats_refresh') {
+        $result = \OPNsense\CalmWall\CalmWall::viewOnly() ? ['status' => 'error', 'message' => 'view only'] : refreshLists(null);
     } elseif ($mode === 'threats') {
-        // cron: events for devices that tried to reach a known threat address
-        // and events for new Suricata alerts
+        // cron: events for devices that tried to reach a known threat address, events for new
+        // Suricata alerts, and the names per DNS filter level once per new list file
         $result = ['status' => 'ok', 'new' => \OPNsense\CalmWall\Adapter\ThreatWatch::watch(),
-            'ids' => \OPNsense\CalmWall\Adapter\IdsAlerts::watch(), 'lists' => listsRetry()];
+            'ids' => \OPNsense\CalmWall\Adapter\IdsAlerts::watch(), 'lists' => listsRetry(),
+            'dns_count' => \OPNsense\CalmWall\Adapter\Dnsbl::countPolicies()];
     } elseif ($mode === 'lists_daily') {
-        // OPNsense rebuilds the DNS filter only on an apply; our own job must never empty a working
+        // OPNsense rebuilds the DNS filter only on an apply; CalmWall's own job must never empty a working
         // filter, so it runs only while names resolve
         $mdl = new \OPNsense\CalmWall\CalmWall();
         $run = !\OPNsense\CalmWall\CalmWall::viewOnly()

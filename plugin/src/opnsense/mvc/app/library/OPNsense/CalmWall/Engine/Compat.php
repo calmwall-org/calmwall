@@ -8,7 +8,7 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Which OPNsense versions CalmWall was tested with. Pure.
+ * which OPNsense versions CalmWall was tested with; pure;
  * compat = ['tested' => ['26.7', '27.1'], 'issues' => ['26.7.12' => 'text', '27.1' => 'text']]
  */
 final class Compat
@@ -38,10 +38,6 @@ final class Compat
         return self::parse($repo) ?? self::parse($shipped) ?? ['tested' => [], 'issues' => []];
     }
 
-    /**
-     * @return array ['status' => tested|not_tested|issue, 'issue' => text]
-     * Minors are tested after their release, so only a known issue marks one; a major series must be listed.
-     */
     public static function status(array $compat, string $version, bool $major): array
     {
         $plain = explode('_', $version)[0];

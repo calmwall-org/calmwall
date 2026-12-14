@@ -1,5 +1,5 @@
 /*
- * Network form state <-> CalmWall API payload. Pure functions, no imports (unit-tested in Node).
+ * network form state <-> CalmWall API payload; pure functions, no imports (unit-tested in Node)
  */
 
 export const TOGGLES = [
@@ -89,8 +89,8 @@ export function sameNetwork(a, b) {
 }
 
 /**
- * Name for a new network from its template: "Smart home", or "Smart home 2", "Smart home 3" ...
- * when taken (case-insensitive, like the API). Max 32 characters.
+ * name for a new network from its template: "Smart home", or "Smart home 2", "Smart home 3" ...
+ * when taken (case-insensitive, like the API); max 32 characters
  */
 export function uniqueName(base, existing) {
     const taken = new Set((existing || []).map((n) => String(n).trim().toLowerCase()));
@@ -109,8 +109,8 @@ export function uniqueName(base, existing) {
 }
 
 /**
- * A name CalmWall gave (a template's network name, maybe with a number: "Guests 2"), not one
- * the user typed. Decides whether a type change also renames by default.
+ * a name CalmWall gave (a template's network name, maybe with a number: "Guests 2"), not one
+ * the user typed; decides whether a type change also renames by default
  */
 export function isAutoName(name, templates) {
     const n = String(name || '').trim().toLowerCase();
@@ -128,8 +128,8 @@ export function nameMatches(typed, name) {
 }
 
 /**
- * What each access level promises (same table as Engine\Templates::LEVEL_PROMISES).
- * A toggle that breaks the promise of the chosen level is shown honestly.
+ * what each access level promises (same table as Engine\Templates::LEVEL_PROMISES);
+ * a toggle that breaks the promise of the chosen level is shown honestly
  */
 export const LEVEL_PROMISES = {
     trusted: { block_to_other: false, block_from_other: true, block_admin: false },
@@ -153,8 +153,8 @@ export function levelChangeLines(form, t) {
 
 
 /*
- * Always allow / always block: domain names only, one per line when stored.
- * Same rules as Engine\Filters::isDomain / listProblem.
+ * always allow / always block: domain names only, one per line when stored;
+ * same rules as Engine\Filters::isDomain / listProblem
  */
 const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -180,8 +180,8 @@ export function covers(parent, d) {
 }
 
 /**
- * The typed text for one list -> {domain} or {error}. own/other: the lists as they are now;
- * which: 'allow' | 'block'. t = the translate function.
+ * the typed text for one list -> {domain} or {error}. own/other: the lists as they are now;
+ * which: 'allow' | 'block'. t = the translate function
  */
 export function checkDomain(typed, own, other, which, t) {
     const d = String(typed || '').trim().toLowerCase().replace(/\.$/, '');
@@ -210,8 +210,8 @@ function listCovers(list, domain) {
 }
 
 /**
- * "Check a domain" answers for the applied lists, so name a change on the page not applied yet.
- * pending/applied: {allow, block} or null. Returns null or {kind: block|allow|unblock|unallow, entry}.
+ * "Check a domain" answers for the applied lists, so name a change on the page not applied yet;
+ * pending/applied: {allow, block} or null; returns null or {kind: block|allow|unblock|unallow, entry}
  */
 export function unappliedListChange(domain, pending, applied) {
     if (!pending || !applied) {
@@ -231,8 +231,8 @@ export function unappliedListChange(domain, pending, applied) {
 }
 
 /**
- * How many changes a page holds (the "N changes not applied yet" bar): one per changed
- * field; a list counts each added or removed entry.
+ * how many changes a page holds (the "N changes not applied yet" bar): one per changed
+ * field; a list counts each added or removed entry
  */
 export function countChanges(form, saved, keys, listKeys = []) {
     const toList = (v) => (Array.isArray(v) ? v.map((x) => String(x).toLowerCase()) : splitDomains(v));

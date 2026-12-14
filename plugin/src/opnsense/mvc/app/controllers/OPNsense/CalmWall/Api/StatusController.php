@@ -9,9 +9,7 @@ namespace OPNsense\CalmWall\Api;
 
 use OPNsense\Base\ApiControllerBase;
 
-/**
- * GET /api/calmwall/status
- */
+/** GET /api/calmwall/status */
 class StatusController extends ApiControllerBase
 {
     use ReadOnlyGuard;
@@ -38,6 +36,10 @@ class StatusController extends ApiControllerBase
             'read_only' => \OPNsense\CalmWall\CalmWall::newerSettings() !== null,
             // root by default; a test notices at once if OPNsense changes that
             'api_user' => \OPNsense\CalmWall\Adapter\ApiUser::name(),
+            // a restart from the menu is proven by a newer boot time
+            'booted' => \OPNsense\CalmWall\Adapter\Power::booted(),
+            // restart and Shut down are shown only to a caller the router would let do them
+            'power' => \OPNsense\CalmWall\Adapter\Power::allowed((string)$this->getUserName()),
         ];
     }
 }

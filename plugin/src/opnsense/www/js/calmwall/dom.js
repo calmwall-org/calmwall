@@ -1,8 +1,8 @@
 /*
- * Tiny DOM helper. Text is always inserted as text nodes (no HTML from data).
+ * tiny DOM helper; text is always inserted as text nodes (no HTML from data)
  */
 
-// The native replaceChildren() prints null/undefined as text ("null" under the Overview header). Every screen passes optional parts as null, as it does to h(): skip them the same way.
+// the native replaceChildren() prints null/undefined as text ("null" under the Overview header); every screen passes optional parts as null, as it does to h(): skip them the same way
 const nativeReplace = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function replaceChildren(...children) {
     return nativeReplace.apply(this, children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));

@@ -8,19 +8,18 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * A save whose apply did not run is put back: only the fields it wrote that still hold its values,
- * since others may have written meanwhile. Pure; fields are model refs ("networks.network.<uuid>.name").
+ * a save whose apply did not run is put back: only the fields it wrote that still hold its values,
+ * since others may have written meanwhile; pure; fields are model refs ("networks.network.<uuid>.name")
  */
 final class SavedFields
 {
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
     /**
-     * Written only by Off, Stop, Pause, the Protection job and the watchdog, never by a page's
-     * save: a change of them between the snapshot and the save is theirs and never put back.
+     * written only by Off, Stop, Pause, the Protection job and the watchdog, never by a page's
+     * save: a change of them between the snapshot and the save is theirs and never put back
      */
     private const NOT_SAVES = '/^settings\.(ids_\w+|emergency_\w+)$|\.paused(_since)?$/';
 
-    /** @return array{before: array, saved: array} the fields the save changed, before and after */
     public static function diff(array $before, array $after): array
     {
         $out = ['before' => [], 'saved' => []];
@@ -39,11 +38,7 @@ final class SavedFields
         return $out;
     }
 
-    /**
-     * $refused: the engine marked the networks as failed before running; that mark goes back too.
-     * @return array{set: array, del: string[], add: array} set ref => value; del: item refs the save
-     *   added; add: item ref => [field => value] of items the save removed
-     */
+    /** $refused: the engine marked the networks as failed before running; that mark goes back too */
     public static function back(array $diff, array $now, bool $refused = false): array
     {
         $out = ['set' => [], 'del' => [], 'add' => []];
@@ -98,8 +93,8 @@ final class SavedFields
     }
 
     /**
-     * An apply that did not run: busy, a waiting confirm, a refusal before any action (no backup;
-     * also the pre-flight refusing every change), or no answer at all (then the run record decides).
+     * an apply that did not run: busy, a waiting confirm, a refusal before any action (no backup;
+     * also the pre-flight refusing every change), or no answer at all (then the run record decides)
      */
     public static function notRun(array $result): bool
     {

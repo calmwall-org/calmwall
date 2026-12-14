@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Turns the desired CalmWall state into ordered actions on OPNsense objects. Pure: the Executor runs them.
- * Values starting with "@" are resolved at execution time, because new objects get their ids only then.
+ * turns the desired CalmWall state into ordered actions on OPNsense objects; pure: the Executor runs them;
+ * values starting with "@" are resolved at execution time, because new objects get their ids only then
  */
 final class Planner
 {
@@ -34,9 +34,6 @@ final class Planner
         return $any;
     }
 
-    /**
-     * @return array{actions:array,drift:array,errors:array}
-     */
     public static function plan(array $settings, array $networks, array $facts, ?string $callerIp = null,
         bool $repair = false): array
     {
@@ -124,10 +121,7 @@ final class Planner
             'step' => Text::t('Turn IPv6 off on "%s": devices use IPv4', Text::t('LAN'))], ['op' => 'if.apply', 'network' => null]];
     }
 
-    /**
-     * Moves the LAN to settings lan_move ("10.57.1.1/24"): its DHCP range first, then the address.
-     * @return array{actions: array, to: ?array}
-     */
+    /** moves the LAN to settings lan_move ("10.57.1.1/24"): its DHCP range first, then the address */
     public static function planLanMove(array $settings, array $facts): array
     {
         $want = trim((string)($settings['lan_move'] ?? ''));
@@ -159,8 +153,8 @@ final class Planner
     }
 
     /**
-     * The OPNsense interface of a network's parent port, where Active Protection checks its traffic;
-     * null when the network has no VLAN yet.
+     * the OPNsense interface of a network's parent port, where Active Protection checks its traffic;
+     * null when the network has no VLAN yet
      */
     public static function idsPortOf(array $net, array $facts): ?string
     {
@@ -262,8 +256,8 @@ final class Planner
     }
 
     /**
-     * Threat protection objects (Ids::desired) against what CalmWall wrote before and what is in
-     * OPNsense now, like planRules: changed outside CalmWall = drift, replaced only with $repair.
+     * threat protection objects (Ids::desired) against what CalmWall wrote before and what is in
+     * OPNsense now, like planRules: changed outside CalmWall = drift, replaced only with $repair
      */
     private static function planIds(array $settings, array $networks, array $facts, bool $repair): array
     {
@@ -298,7 +292,7 @@ final class Planner
             };
             $have = $ref !== '' ? $actual($w['kind'], (string)$ref) : null;
             if ($w['kind'] === 'cron' && $link !== null && $have !== null && Rules::fingerprint($have, $names) !== $link['have']) {
-                // the person changed CalmWall's job: it is theirs from now on, never touched again
+                // the user changed CalmWall's job: it is theirs from now on, never touched again
                 $actions[] = ['op' => 'ids.unlink', 'key' => $key, 'network' => null, 'about' => []];
                 continue;
             }
@@ -342,10 +336,7 @@ final class Planner
         return [array_merge($actions, $cron), $drift];
     }
 
-    /**
-     * Drift is replaced only with $repair; stop and pause rules are never left out, even for drift or errors.
-     * @return array [actions first, actions last, drift: key => [reason, network, about, step], uncovered: uuid => name]
-     */
+    /** drift is replaced only with $repair; stop and pause rules are never left out, even for drift or errors */
     private static function planRules(array $settings, array $networks, array $facts, array $errors, bool $repair): array
     {
         $desired = Rules::desired($settings, $networks, $facts);
@@ -546,8 +537,8 @@ final class Planner
     }
 
     /**
-     * Names of the networks a wanted stop or pause rule is not in place for (the LAN as "LAN"): the
-     * rule could not be placed, or it is still to be written.
+     * names of the networks a wanted stop or pause rule is not in place for (the LAN as "LAN"): the
+     * rule could not be placed, or it is still to be written
      */
     public static function protectionGaps(array $plan, array $networks): array
     {
@@ -595,8 +586,8 @@ final class Planner
     }
 
     /**
-     * Who gets a DNS filter: every live network with its subnet, and the untagged LAN (Trusted by
-     * definition); each with the level and lists it actually uses (Filters::effective).
+     * who gets a DNS filter: every live network with its subnet, and the untagged LAN (Trusted by
+     * definition); each with the level and lists it actually uses (Filters::effective)
      */
     public static function filterSources(array $settings, array $networks, array $facts): array
     {
@@ -636,7 +627,7 @@ final class Planner
 
     /**
      * OPNsense reuses the lowest free interface key, so a link to an interface not on the network's
-     * own VLAN device is dropped; that interface is never changed or deleted.
+     * own VLAN device is dropped; that interface is never changed or deleted
      */
     public static function ownInterfaces(array $networks, array $facts): array
     {
@@ -793,9 +784,8 @@ final class Planner
     }
 
     /**
-     * DNS servers for DHCP clients (option 6). Without dns1/dns2 no option is set: Dnsmasq then
-     * announces the gateway, where Unbound answers.
-     * @return bool true when something changed
+     * DNS servers for DHCP clients (option 6); without dns1/dns2 no option is set: Dnsmasq then
+     * announces the gateway, where Unbound answers
      */
     private static function planDnsOption(array &$a, string $uuid, array $net, string $key, array $facts): bool
     {
@@ -876,9 +866,7 @@ final class Planner
         return $a;
     }
 
-    /**
-     * Never turn a non-empty Dnsmasq listen list into an empty one ("all interfaces").
-     */
+    /** never turn a non-empty Dnsmasq listen list into an empty one ("all interfaces") */
     private static function dnsmasqDeleteCheck(array $net, array $facts): array
     {
         $listen = $facts['dnsmasq']['listen'] ?? [];
@@ -952,7 +940,7 @@ final class Planner
 
     /**
      * CalmWall deletes an unlinked object only when it created it (journal Adapter\Created): a
-     * "[CalmWall]" description alone may be an admin's own copy.
+     * "[CalmWall]" description alone may be an admin's own copy
      */
     private static function created(string $uuid, array $facts): bool
     {

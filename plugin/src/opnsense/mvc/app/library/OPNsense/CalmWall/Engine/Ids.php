@@ -8,15 +8,15 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Threat protection with Suricata: a level is the rulesets OPNsense downloads itself plus one
- * "[CalmWall]" IDS policy that sets their action (drop or alert). Pure.
+ * threat protection with Suricata: a level is the rulesets OPNsense downloads itself plus one
+ * "[CalmWall]" IDS policy that sets their action (drop or alert); pure
  */
 final class Ids
 {
     public const LEVELS = [1, 2, 3, 4, 5];
     /**
-     * Cumulative. URLhaus/ThreatFox are left out: they need an Auth-Key; "dns" and "dos" are mostly
-     * noise at home, so only level 5 has them, alert only.
+     * cumulative; URLhaus/ThreatFox are left out: they need an Auth-Key; "dns" and "dos" are mostly
+     * noise at home, so only level 5 has them, alert only
      */
     private const ADDS = [
         1 => ['abuse.ch.feodotracker.rules', 'botcc.rules', 'botcc.portgrouped.rules', 'ciarmy.rules', 'compromised.rules',
@@ -38,7 +38,7 @@ final class Ids
     private const ALERT_FROM_3 = ['emerging-scan.rules'];
     /**
      * Suricata's resident MB per level, measured on a 4-core 4 GB VM in IPS mode (OPNsense 26.7.9);
-     * most is Suricata itself (netmap buffers, worker threads). 0 = not measured.
+     * most is Suricata itself (netmap buffers, worker threads). 0 = not measured
      */
     public const MEASURED_MB = [1 => 841, 2 => 846, 3 => 1036, 4 => 1301, 5 => 1460];
     public const RECOMMENDED = 3;
@@ -98,12 +98,8 @@ final class Ids
     }
 
     /**
-     * Whether a network's traffic goes through Active Protection needs both its parent port as an IDS
-     * interface and a live watchdog state.
-     * @param array $networks uuid => network (CalmWall model + state, vlan_uuid, interface)
-     * @param array $facts Facts::collect() (interfaces, vlans, ids.general.interfaces)
-     * @param string $state IdsStatus state
-     * @return array [['uuid', 'name', 'tone' (green|blue|amber|grey), 'checked' (bool), 'line', 'short']]
+     * whether a network's traffic goes through Active Protection needs both its parent port as an IDS
+     * interface and a live watchdog state
      */
     public static function coverage(array $s, array $networks, array $facts, string $state): array
     {
@@ -155,12 +151,7 @@ final class Ids
         return implode(' · ', $parts);
     }
 
-    /**
-     * What CalmWall wants in OPNsense's IDS settings.
-     * @param array $s CalmWall settings (ids_*), $facts: 'trunk' (interface key), 'ports' (interface keys
-     *        of the parent devices, Planner::idsFacts), 'subnets' (home networks), 'managed_any'
-     * @return array key => ['kind', 'fields'] ; empty when protection was never turned on
-     */
+    /** what CalmWall wants in OPNsense's IDS settings */
     public static function desired(array $s, array $facts): array
     {
         $on = !empty($s['ids_enabled']);
@@ -222,7 +213,7 @@ final class Ids
             $out['ids:offload'] = ['kind' => 'offload', 'fields' => ['disablechecksumoffloading' => '1',
                 'disablesegmentationoffloading' => '1', 'disablelargereceiveoffloading' => '1', 'disablevlanhwfilter' => '1']];
         }
-        // the nightly rule update: CalmWall's job, unless the person runs their own
+        // the nightly rule update: CalmWall's job, unless the user runs their own
         if (!empty($facts['cron'])) {
             $out['ids:cron'] = ['kind' => 'cron', 'fields' => IdsRules::job($on, (int)$facts['cron']['seed'], (int)$facts['cron']['hour'],
                 $facts['cron']['at'] ?? null), 'adopt' => (string)($facts['cron']['adopt'] ?? '')];

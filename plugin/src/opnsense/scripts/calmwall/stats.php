@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-/* Monitoring numbers, root only; stats_tick keeps the day's DNS counter across Unbound restarts. */
+/* monitoring numbers, root only; stats_tick keeps the day's DNS counter across Unbound restarts */
 
 require_once('script/load_phalcon.php');
 

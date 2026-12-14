@@ -8,12 +8,11 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * What Repair sets back on a network changed in OPNsense, in words, so the person sees each
- * field and its value first.
+ * what Repair sets back on a network changed in OPNsense, in words, so the user sees each
+ * field and its value first
  */
 final class NetworkDrift
 {
-    /** @return array{parts:list<string>,complete:bool} complete: every action could be named */
     public static function what(array $actions): array
     {
         $parts = [];

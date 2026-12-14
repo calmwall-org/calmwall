@@ -1,6 +1,6 @@
 /*
- * Router login pieces for the Router login page and the setup wizard. CalmWall turns on
- * OPNsense's own two-step login; it has no login of its own.
+ * Router login pieces for the Router login page and the setup wizard; CalmWall turns on
+ * OPNsense's own two-step login; it has no login of its own
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -9,8 +9,8 @@ import { button, confirmDialog, field, notice } from 'cw/ui.js';
 import { qrSvg } from 'cw/qr.js';
 
 /**
- * The password used now, asked before every login change: '' while it is still the factory
- * default (the router does not ask then), null when the person cancels.
+ * the password used now, asked before every login change: '' while it is still the factory
+ * default (the router does not ask then), null when the user cancels
  */
 export async function currentPassword(L) {
     if (L.password_default) {
@@ -93,9 +93,8 @@ export function passwordFields(min) {
 }
 
 /**
- * Two-step login setup: start → QR + key → type a code → checked. Nothing is switched here; the
- * caller switches with security/protect once ready() is true.
- * @param login security/get "login" (user, host, others, api_users)
+ * Two-step login setup: start → QR + key → type a code → checked; nothing is switched here; the
+ * caller switches with security/protect once ready() is true
  */
 export function twoStepSetup(login) {
     let verified = false;

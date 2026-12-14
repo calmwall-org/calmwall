@@ -7,8 +7,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Nothing secret in logs or traces: no API keys, secrets, passwords or tokens in syslog,
- * the event log or a stack trace. Every text CalmWall logs goes through mask().
+ * nothing secret in logs or traces: no API keys, secrets, passwords or tokens in syslog,
+ * the event log or a stack trace; every text CalmWall logs goes through mask()
  */
 final class Secrets
 {
@@ -30,7 +30,7 @@ final class Secrets
             return $text;
         }
         $m = self::MASK;
-        // Authorization: Basic …/Bearer … (HTTP headers, curl -H)
+        // authorization: Basic …/Bearer … (HTTP headers, curl -H)
         $text = preg_replace('/\b(authorization\s*[:=]\s*)(basic|bearer|digest)\s+[^\s"\',;]+/i', '$1$2 ' . $m, $text);
         // URLs with a user and a password: https://user:pass@host -> https://***@host
         $text = preg_replace('#\b([a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@#i', '$1' . $m . '@', $text);

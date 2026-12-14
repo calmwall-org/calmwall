@@ -1,7 +1,6 @@
 /*
- * QR code as SVG, drawn with OPNsense's own generator (/ui/js/qrcode.js, Kazuhiko Arase, MIT; the
- * same file OPNsense's user page uses). Nothing is loaded from outside the router. Built with
- * createElementNS only (never markup from data).
+ * QR code as SVG from OPNsense's own generator (/ui/js/qrcode.js, Kazuhiko Arase, MIT), so nothing is
+ * loaded from outside the router; built with createElementNS only, never markup from data
  */
 const NS = 'http://www.w3.org/2000/svg';
 let lib = null;

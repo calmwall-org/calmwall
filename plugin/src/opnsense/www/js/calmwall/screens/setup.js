@@ -1,6 +1,6 @@
 /*
- * Setup wizard. The answers stay in this browser until Apply; then the usual engine runs:
- * pre-flight, the progress window and the 2-minute confirm.
+ * setup wizard; the answers stay in this browser until Apply; then the usual engine runs:
+ * pre-flight, the progress window and the 2-minute confirm
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
@@ -37,8 +37,8 @@ function store(s) {
 }
 
 /**
- * The next step from a step and the answers. "I know networking" skips the VLAN explanation; the
- * No-VLAN path still sees screen 4 with Home and the address plan only.
+ * the next step from a step and the answers. "I know networking" skips the VLAN explanation; the
+ * the no-VLAN path still sees screen 4 with Home and the address plan only
  */
 export function nextStep(step, a) {
     const i = STEPS.indexOf(step);
@@ -108,8 +108,8 @@ function protectedLine(a) {
 }
 
 /**
- * The LAN moves to its new address: what to do now, in large plain words. The new address is
- * named only once the move happened: the old one stops answering, or the router says it moved.
+ * the LAN moves to its new address: what to do now, in large plain words; the new address is
+ * named only once the move happened: the old one stops answering, or the router says it moved
  */
 const MOVE_WAIT = 5 * 60 * 1000;
 
@@ -257,7 +257,7 @@ export async function render(el) {
             } else {
                 line.textContent = '';
                 // one update at a time: the button goes while it runs (the router refuses a second one too)
-                await updateThroughCalmWall(row, st, body, () => { btn.hidden = true; });
+                await updateThroughCalmWall(row, st, body, () => { btn.hidden = true; }, { wizard: true });
                 if (!isSignedOut()) {
                     render(el); // the update did not finish: the page as it is now
                 }
@@ -270,7 +270,7 @@ export async function render(el) {
         api('updates/status').then((st) => {
             if (st?.status === 'ok' && st.job) {
                 btn.hidden = true;
-                follow(body, st.job, st);
+                follow(body, st.job, st, { wizard: true });
             } else {
                 result.replaceChildren(osUpdateResult(st) || '');
             }

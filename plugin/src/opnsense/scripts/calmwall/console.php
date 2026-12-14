@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-/* The boot hook prints these lines on the console once the login prompt is up. */
+/* the boot hook prints these lines on the console once the login prompt is up */
 
 require_once('script/load_phalcon.php');
 

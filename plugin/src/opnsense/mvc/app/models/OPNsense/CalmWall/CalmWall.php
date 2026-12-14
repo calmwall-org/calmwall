@@ -11,8 +11,8 @@ namespace OPNsense\CalmWall;
 use OPNsense\Base\BaseModel;
 
 /**
- * The desired state and the links to the OPNsense objects; checks that need the rest of OPNsense
- * are in Engine\Preflight.
+ * the desired state and the links to the OPNsense objects; checks that need the rest of OPNsense
+ * are in Engine\Preflight
  */
 class CalmWall extends BaseModel
 {
@@ -121,7 +121,6 @@ class CalmWall extends BaseModel
         return $out;
     }
 
-    /** @return array uuid => exception (plain values) */
     public function exceptionsArray(): array
     {
         $out = [];
@@ -137,7 +136,6 @@ class CalmWall extends BaseModel
         return $out;
     }
 
-    /** @return array uuid => reservation */
     public function reservationsArray(): array
     {
         $out = [];
@@ -148,7 +146,6 @@ class CalmWall extends BaseModel
         return $out;
     }
 
-    /** @return array key => ['item' => item uuid, 'kind', 'ref' => OPNsense uuid, 'want', 'have'] */
     public function managedArray(): array
     {
         $result = [];
@@ -159,7 +156,6 @@ class CalmWall extends BaseModel
         return $result;
     }
 
-    /** @return array uuid => network array */
     public function networksArray(): array
     {
         $result = [];

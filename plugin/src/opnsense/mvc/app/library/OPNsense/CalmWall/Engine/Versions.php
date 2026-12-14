@@ -8,8 +8,8 @@
 namespace OPNsense\CalmWall\Engine;
 
 /**
- * Downgrade guard: settings written by a newer CalmWall make CalmWall read-only. It never migrates
- * down, and writing its model would drop the fields this older code does not know.
+ * downgrade guard: settings written by a newer CalmWall make CalmWall read-only; it never migrates
+ * down, and writing its model would drop the fields this older code does not know
  */
 final class Versions
 {
