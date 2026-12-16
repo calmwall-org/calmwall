@@ -181,7 +181,12 @@ final class Health
         if (empty($pending) && ($in['fw_changes'] ?? 0) > 0 && ($in['settings']['setup_state'] ?? 'done') === 'done') {
             // e.g. after a CalmWall update that changes the rules: never applied by the install itself;
             // Before the first setup there is nothing to update: the setup's apply builds everything
-            $c[] = self::check('rules:update', self::WARN, Text::t('CalmWall firewall rules need an update'),
+            $own = $in['own_dns_left'] ?? [];
+            $c[] = self::check('rules:update', self::WARN, match (count($own)) {
+                0 => Text::t('CalmWall firewall rules need an update'),
+                1 => Text::t('CalmWall firewall rules need an update, and %s will use the router\'s DNS', $own[0]),
+                default => Text::t('CalmWall firewall rules need an update, and %d networks will use the router\'s DNS', count($own)),
+            },
                 Text::t('A newer CalmWall changed how the rules are built. Apply them on the Firewall page to bring them up to date.'),
                 self::firewallLink());
         }

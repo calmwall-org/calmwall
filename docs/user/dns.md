@@ -7,7 +7,7 @@ In View only the page is not there ([Just look](just-look.md)).
 
 ## Website names
 
-The card shows what is in use, for example "Now: Encrypted DNS (Cloudflare and Quad9)".  
+The card shows what is in use, for example "Now: Encrypted DNS (Cloudflare and Quad9)", and "All CalmWall networks use this router's DNS."  
 Below is the result of a real lookup: "Website names work." or "Website names do not work right now."
 
 - **Find a DNS that works** (only when the lookup fails): the button reads "Testing… (up to a minute)". The router tests encrypted DNS, then the same providers without encryption, then its own DNS, and uses the first that works. If none works, nothing changes. If you chose the DNS yourself, the button only tests and tells you the result; your choice stays.

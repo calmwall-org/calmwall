@@ -16,6 +16,7 @@ final class Describe
 {
     public static function steps(array $actions, string $uuid, array $net, string $trunkDevice = ''): array
     {
+        $actions = Changes::lines($actions);
         $steps = [];
         $name = (string)($net['name'] ?? '');
         $deleting = false;
@@ -41,8 +42,13 @@ final class Describe
             case 'fw.rule_set':
             case 'fw.nat_add':
             case 'fw.nat_set':
-                return Text::t('Firewall: %s', $a['step']);
+                return ($a['step'] ?? '') === '' ? null : Text::t('Firewall: %s', $a['step']);
+            case 'fw.moved':
+                return $a['step'];
             case 'fw.nat_del':
+                if (!empty($a['quiet'])) {
+                    return null;
+                }
                 return $deleting ? Text::t('Remove the firewall rules of this network') : Text::t('Firewall: let devices use any DNS server again');
             case 'fw.dot_add':
             case 'fw.dot_set':
@@ -106,36 +112,20 @@ final class Describe
                     'DHCP: give out %s to %s, DNS: %s',
                     $a['start'],
                     $a['end'],
-                    self::dnsText($net)
+                    Text::t('this router (%s)', (string)($net['gateway'] ?? ''))
                 );
             case 'dhcp.range_set':
                 return Text::t('Update the DHCP settings (%s to %s, lease %s)', $net['dhcp_start'] ?? '',
                     $net['dhcp_end'] ?? '', self::leaseText((int)($net['dhcp_lease'] ?? 0)));
             case 'dhcp.range_del':
                 return Text::t('Stop giving out addresses');
-            case 'dhcp.option_add':
-            case 'dhcp.option_set':
-                return Text::t('Tell devices to use the DNS servers %s', str_replace(',', ', ', self::servers($net)));
             case 'dhcp.option_del':
-                return $deleting
-                    ? Text::t('Remove the DNS server setting')
-                    : Text::t('Tell devices to use this router as DNS server again');
+                return $deleting || ($a['step'] ?? '') === '' ? Text::t('Remove the DNS server setting') : (string)$a['step'];
             case 'network.remove':
                 return Text::t('Remove network "%s" from CalmWall', $name);
             default:
                 return null; // vlan.configure, if.apply, group.apply, dhcp.apply, network.state
         }
-    }
-
-    private static function servers(array $net): string
-    {
-        return implode(',', array_filter([(string)($net['dns1'] ?? ''), (string)($net['dns2'] ?? '')]));
-    }
-
-    public static function dnsText(array $net): string
-    {
-        $servers = self::servers($net);
-        return $servers !== '' ? str_replace(',', ', ', $servers) : Text::t('this router (%s)', (string)($net['gateway'] ?? ''));
     }
 
     public static function leaseText(int $seconds): string

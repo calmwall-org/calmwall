@@ -9,6 +9,7 @@ namespace OPNsense\CalmWall\Adapter;
 
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /** Backups from the web GUI: everything goes through configd as root; only metadata comes back */
 class Backups
@@ -18,7 +19,7 @@ class Backups
         $out = (new Backend())->configdpRun("calmwall $action", $args, false, $timeout);
         $result = json_decode(trim((string)$out), true);
         return is_array($result) ? $result
-            : ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', trim((string)$out))];
+            : ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
     }
 
     /** before every save of the CalmWall model (later it would hold the change); config not locked */

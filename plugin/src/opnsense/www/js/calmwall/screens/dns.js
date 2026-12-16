@@ -43,6 +43,7 @@ function statusCard(saved) {
     return card({ class: 'cw-form-section cw-dns-status' },
         h('h2', null, t('Website names')),
         h('p', null, t('Now: %s', saved.mode_title)),
+        h('p', { class: 'cw-muted cw-small' }, t('All CalmWall networks use this router\'s DNS.')),
         line,
         saved.upstream === 'plain' && saved.choice !== 'person' ? h('p', { class: 'cw-muted cw-small' }, t('Your network blocked encrypted DNS when it was tested.')) : null,
         actions);

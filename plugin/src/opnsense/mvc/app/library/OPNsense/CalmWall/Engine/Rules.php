@@ -19,6 +19,7 @@ final class Rules
     public const LAN_GROUP_DESCR = '[CalmWall] untagged LAN';
     public const ALIAS_PRIVATE = 'calmwall_private';
     public const ALIAS_SCANNERS = 'calmwall_scanners';
+    public const ALIAS_DNS_ALLOWED = 'calmwall_dns_allowed';
     /** "other networks": private, carrier-grade NAT, link-local, ULA */
     public const PRIVATE_NETS = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10',
         '169.254.0.0/16', 'fc00::/7', 'fe80::/10'];
@@ -38,13 +39,14 @@ final class Rules
      */
     public const SEQ_ROUTER = 190;
     public const SEQ_EXCEPTIONS = 200;
-    public const SEQ_PROTECT = 300;
+    /** all-ports exceptions as entries of one alias, right after the single exception rules */
+    public const SEQ_ACCESS = 201;
     /** Force DNS: block DNS over TLS / QUIC (port 853) before the network's own rules */
     public const SEQ_DNS = 390;
     public const SEQ_OWN = 400;
-    /** offset of each own rule inside the 400 block */
-    private const OWN_ORDER = ['dns' => 0, 'ntp' => 1, 'ping' => 2, 'admin' => 3, 'dns_server' => 4,
-        'other' => 6, 'scan' => 7, 'internet' => 8];
+    /** offset of each own rule inside the 400 block; scan and reach share 7, as only Offline has reach and it has no scan */
+    private const OWN_ORDER = ['dns' => 0, 'ntp' => 1, 'ping' => 2, 'admin' => 3, 'closed' => 6, 'scan' => 7,
+        'reach' => 7, 'internet' => 8];
 
     /** fields compared for "changed" and "drift" (same order everywhere) */
     public const RULE_FIELDS = ['enabled', 'action', 'quick', 'interface', 'direction', 'ipprotocol', 'protocol',
@@ -131,6 +133,71 @@ final class Rules
             }
         }
 
+        // what each source may not reach, and what its all-ports exceptions open: one alias each
+        $netRef = fn(string $ref) => $ref === 'lan' ? "__{$lan}_network"
+            : (str_starts_with($sources[$ref]['iface'], '@net:') ? $sources[$ref]['iface'] : '__' . $sources[$ref]['iface'] . '_network');
+        $known = fn(string $ref) => $ref === 'lan' ? $lan !== '' : isset($live[$ref]);
+        $nameOf = fn(string $ref) => $ref === 'lan' ? 'LAN' : (string)$live[$ref]['name'];
+        $closed = [];
+        $access = [];
+        // the LAN's two rules come with the first CalmWall network (a stop alone needs only its own)
+        $lanTemplate = $lan !== '' && $live !== [];
+        foreach (array_merge(array_keys($live), $lanTemplate ? ['lan'] : []) as $from) {
+            $access[$from] = [];
+            if ($from !== 'lan' && !empty($live[$from]['block_to_other'])) {
+                $closed[$from] = [self::ALIAS_PRIVATE];
+                continue;
+            }
+            $trusted = $from === 'lan' || $sources[$from]['trusted'];
+            $targets = array_values(array_filter(array_keys($live), fn($t) => $t !== $from
+                && !empty($live[$t][$trusted ? 'block_from_trusted' : 'block_from_other'])));
+            $closed[$from] = array_map($netRef, $targets);
+        }
+        foreach ($settings['exceptions'] ?? [] as $id => $e) {
+            $from = (string)$e['from_network'];
+            $to = (string)$e['to_network'];
+            if (!empty($e['enabled']) && $known($from) && $known($to) && $from !== $to
+                && (string)$e['service'] === 'all' && (string)$e['from_device'] === '') {
+                $access[$from][(string)$id] = (string)$e['to_device'] !== '' ? (string)$e['to_device'] : $netRef($to);
+            }
+        }
+        $who = fn(string $ref, string $device) => $device !== '' ? sprintf('%s (%s)', $nameOf($ref), $device) : $nameOf($ref);
+        $aliasName = fn(string $ref, string $what) => $ref === 'lan' ? "calmwall_lan_$what" : 'calmwall_' . (int)($live[$ref]['tag'] ?? 0) . "_$what";
+        $lines = self::entryLines($settings, $networks, $facts, $lan, $closed, $access);
+        foreach ($closed as $from => $c) {
+            $result['aliases']["alias:closed:$from"] = ['network' => $from === 'lan' ? null : $from, 'about' => $from === 'lan' ? [] : [$from],
+                'lines' => $lines["closed:$from"],
+                'fields' => ['enabled' => '1', 'name' => $aliasName($from, 'closed'), 'type' => 'network',
+                    'content' => implode("\n", $c), 'expire' => '',
+                    'description' => self::descr($nameOf($from), 'networks it may not reach')]];
+        }
+        foreach ($access as $from => $entries) {
+            $result['aliases']["alias:access:$from"] = ['network' => $from === 'lan' ? null : $from, 'about' => $from === 'lan' ? [] : [$from],
+                'lines' => $lines["access:$from"],
+                'fields' => ['enabled' => '1', 'name' => $aliasName($from, 'access'), 'type' => 'network',
+                    'content' => implode("\n", array_values(array_unique($entries))), 'expire' => '',
+                    'description' => self::descr($nameOf($from), 'exceptions on all ports')]];
+        }
+        // the alias entries carry the sentences (lines), so the two rules need none
+        $accessRule = function (string $from, string $iface) use ($aliasName, $nameOf): array {
+            return self::rule($from === 'lan' ? null : $from, $from === 'lan' ? [] : [$from], '', [
+                    'action' => 'pass', 'interface' => $iface, 'destination_net' => $aliasName($from, 'access'), 'ipprotocol' => 'inet',
+                    'sequence' => (string)self::SEQ_ACCESS, 'description' => self::descr($nameOf($from), 'exceptions on all ports')]);
+        };
+        $closedRule = function (string $from, string $iface) use ($aliasName, $nameOf): array {
+            // a table holds no link-local addresses, so IPv6 here never cuts link-local DNS to the router
+            return self::rule($from === 'lan' ? null : $from, $from === 'lan' ? [] : [$from], '', [
+                    'action' => 'block', 'interface' => $iface, 'destination_net' => $aliasName($from, 'closed'),
+                    'sequence' => (string)(self::SEQ_OWN + self::OWN_ORDER['closed']),
+                    'description' => self::descr($nameOf($from), 'block networks it may not reach')]);
+        };
+        if ($lanTemplate) {
+            $lanUsed = true;
+            $result['rules']['lan:access'] = $accessRule('lan', self::LAN_GROUP);
+            $result['rules']['lan:closed'] = $closedRule('lan', self::LAN_GROUP);
+        }
+
+        $forceDns = [];
         foreach ($live as $uuid => $net) {
             $name = (string)$net['name'];
             $src = $sources[$uuid]['iface'];
@@ -143,76 +210,48 @@ final class Rules
                 ]);
             }
 
-            // protection: other sources must not reach this network; a source that blocks all
-            // private ranges itself (Isolated, Offline) needs no rule per target
-            $i = 0;
-            $protectFrom = array_merge(array_keys($sources), $lan !== '' ? ['lan'] : []);
-            foreach ($protectFrom as $from) {
-                if ($from === $uuid || ($from !== 'lan' && !empty($live[$from]['block_to_other']))) {
-                    continue; // never on its own network
-                }
-                $trusted = $from === 'lan' ? true : $sources[$from]['trusted'];
-                $blocked = $trusted ? !empty($net['block_from_trusted']) : !empty($net['block_from_other']);
-                if (!$blocked) {
-                    continue;
-                }
-                $fromName = $from === 'lan' ? 'LAN' : $sources[$from]['name'];
-                $fromIface = $from === 'lan' ? self::LAN_GROUP : $sources[$from]['iface'];
-                $lanUsed = $lanUsed || $from === 'lan';
-                $result['rules']["$uuid:protect:$from"] = self::rule($uuid, $from === 'lan' ? [$uuid] : [$uuid, $from],
-                    Text::t('block %s from reaching %s', $fromName, $name), [
-                        'action' => 'block', 'interface' => $fromIface, 'destination_net' => $src,
-                        // the interface net of a v4-only network is v4 + fe80::/10 in IPv6; blocking
-                        // fe80::/10 from LAN would cut link-local DNS/DHCPv6 to the router there
-                        'ipprotocol' => ($net['ipv6_mode'] ?? 'off') === 'off' ? 'inet' : 'inet46',
-                        'sequence' => (string)(self::SEQ_PROTECT + min(99, $i++)),
-                        'description' => self::descr($fromName, sprintf('block %s', $name)),
-                    ]);
-            }
-
             // the network's own rules
-            foreach (self::ownRules($uuid, $net, $src) as $key => $rule) {
+            foreach (self::ownRules($uuid, $net, $src, $closedRule($uuid, $src)) as $key => $rule) {
                 $result['rules']["$uuid:$key"] = $rule;
             }
+            $result['rules']["$uuid:access"] = $accessRule($uuid, $src);
 
-            // Force DNS: plain DNS to any server but the allowed ones is
-            // answered by this router; DNS over TLS / QUIC (853) is blocked
+            // Force DNS: DNS over TLS / QUIC (853) is blocked here; plain DNS goes to the router (one NAT rule below)
             if (!empty($net['force_dns'])) {
-                $allowed = self::allowedDns($net);
-                $result['aliases']["alias:dns:$uuid"] = ['fields' => [
-                    'enabled' => '1', 'name' => self::dnsAlias($net), 'type' => 'host',
-                    'content' => implode("\n", $allowed), 'expire' => '',
-                    'description' => self::descr($name, 'DNS servers devices may use'),
-                ]];
-                $result['nats']["$uuid:dns_rdr"] = ['network' => $uuid, 'about' => [$uuid],
-                    'step' => count($allowed) > 1
-                        ? Text::t('send all other DNS to this router (devices may use %s, which you set)', implode(', ', array_slice($allowed, 1)))
-                        : Text::t('send DNS to other servers to this router instead'),
-                    'fields' => ['disabled' => '0', 'interface' => $src, 'ipprotocol' => 'inet', 'protocol' => 'tcp/udp',
-                        'source_network' => $src, 'source_not' => '0', 'destination_network' => self::dnsAlias($net),
-                        'destination_not' => '1', 'destination_port' => '53', 'target' => '127.0.0.1', 'local_port' => '53',
-                        'pass' => 'pass', 'descr' => self::descr($name, 'Force DNS: DNS to this router')]];
+                $forceDns[$uuid] = $net;
                 $result['rules']["$uuid:dot"] = self::rule($uuid, [$uuid], Text::t('block encrypted DNS to other servers (DNS over TLS)'), [
                     'action' => 'block', 'interface' => $src, 'protocol' => 'TCP/UDP', 'destination_port' => '853',
                     'sequence' => (string)self::SEQ_DNS, 'description' => self::descr($name, 'Force DNS: block DNS over TLS'),
                 ]);
             }
         }
+        // Force DNS: plain DNS to anything but this router is answered by the router, one rule for all such networks
+        if ($forceDns !== []) {
+            $about = array_keys($forceDns);
+            $result['aliases']['alias:dns_allowed'] = ['network' => null, 'about' => $about, 'fields' => [
+                'enabled' => '1', 'name' => self::ALIAS_DNS_ALLOWED, 'type' => 'host',
+                'content' => implode("\n", array_values(array_unique(array_filter(array_map(fn($n) => (string)($n['gateway'] ?? ''), $forceDns))))),
+                'expire' => '', 'description' => Names::MARKER . ' this router\'s addresses (Force DNS)',
+            ]];
+            $result['nats']['dns_rdr'] = ['network' => null, 'about' => $about,
+                'step' => Text::t('send DNS to other servers to this router instead'),
+                'fields' => ['disabled' => '0', 'interface' => implode(',', array_map(fn($u) => $sources[$u]['iface'], $about)),
+                    'ipprotocol' => 'inet', 'protocol' => 'tcp/udp', 'source_network' => 'any', 'source_not' => '0',
+                    'destination_network' => self::ALIAS_DNS_ALLOWED, 'destination_not' => '1', 'destination_port' => '53',
+                    'target' => '127.0.0.1', 'local_port' => '53', 'pass' => 'pass', 'descr' => Names::MARKER . ' Force DNS: DNS to this router']];
+        }
 
-        // exceptions of the Firewall page: on the source interface, before the protection
+        // exceptions with a port or from one device: a rule on the source interface, before the protection
         foreach ($settings['exceptions'] ?? [] as $id => $e) {
             $from = (string)$e['from_network'];
             $to = (string)$e['to_network'];
-            $known = fn(string $ref) => $ref === 'lan' ? $lan !== '' : isset($live[$ref]);
-            if (empty($e['enabled']) || !$known($from) || !$known($to) || $from === $to) {
+            if (empty($e['enabled']) || !$known($from) || !$known($to) || $from === $to || isset($access[$from][(string)$id])) {
                 continue;
             }
             [$proto, $port, $alias] = Services::ruleParts($e);
             if ($alias !== null) {
                 $result['aliases'][$alias[0]] = ['fields' => $alias[1]];
             }
-            $nameOf = fn(string $ref) => $ref === 'lan' ? 'LAN' : (string)$live[$ref]['name'];
-            $who = fn(string $ref, string $device) => $device !== '' ? sprintf('%s (%s)', $nameOf($ref), $device) : $nameOf($ref);
             $lanUsed = $lanUsed || $from === 'lan';
             $about = array_values(array_filter([$from, $to], fn($r) => $r !== 'lan'));
             $result['rules']["exc:$id"] = self::rule($about[0] ?? null, $about,
@@ -266,7 +305,74 @@ final class Rules
         return $result;
     }
 
-    private static function ownRules(string $uuid, array $net, string $src): array
+    /**
+     * each entry a closed or access alias has or wants, in the words of the rule it stands for:
+     * ["closed:<from>" => [entry => ['key', 'network', 'about', 'step', 'what']], "access:<from>" => ...]
+     */
+    private static function entryLines(array $settings, array $networks, array $facts, string $lan, array $closed, array $access): array
+    {
+        $name = fn(string $ref) => $ref === 'lan' ? 'LAN' : (string)($networks[$ref]['name'] ?? $ref);
+        $refs = $lan !== '' ? ["__{$lan}_network" => 'lan'] : [];
+        foreach ($networks as $uuid => $n) {
+            $refs["@net:$uuid"] = $uuid;
+            if ((string)($n['interface'] ?? '') !== '') {
+                $refs['__' . $n['interface'] . '_network'] = $uuid;
+            }
+        }
+        // a device address belongs to the CalmWall network around it, else to the LAN
+        $refOf = function (string $entry) use ($refs, $networks, $lan): ?string {
+            if (isset($refs[$entry]) || !Ip4::isAddress($entry)) {
+                return $refs[$entry] ?? null;
+            }
+            foreach ($networks as $uuid => $n) {
+                $p = Ip4::parseCidr((string)($n['subnet'] ?? ''));
+                if ($p !== null && Ip4::contains($p[0], $p[1], $entry)) {
+                    return $uuid;
+                }
+            }
+            return $lan !== '' ? 'lan' : null;
+        };
+        $about = fn(string ...$refs) => array_values(array_unique(array_filter($refs, fn($r) => $r !== 'lan')));
+        $current = function (string $key) use ($facts): array {
+            $ref = (string)($facts['managed'][$key]['ref'] ?? '');
+            return array_filter(explode("\n", (string)($facts['fw_aliases'][$ref]['content'] ?? '')), fn($e) => $e !== '');
+        };
+        $out = [];
+        foreach ($closed as $from => $entries) {
+            $out["closed:$from"] = [];
+            foreach (array_merge($entries, $current("alias:closed:$from")) as $entry) {
+                $to = $refOf($entry);
+                if ($entry === self::ALIAS_PRIVATE) {
+                    $out["closed:$from"][$entry] = ['key' => "$from:other", 'network' => $about($from)[0] ?? null, 'about' => $about($from),
+                        'step' => Text::t('block access to your other networks'), 'what' => self::descr($name($from), 'block other networks')];
+                } elseif ($to !== null) {
+                    $out["closed:$from"][$entry] = ['key' => "$to:protect:$from", 'network' => $about($to)[0] ?? null,
+                        'about' => $about($to, $from), 'step' => Text::t('block %s from reaching %s', $name($from), $name($to)),
+                        'what' => self::descr($name($from), sprintf('block %s', $name($to)))];
+                }
+            }
+        }
+        foreach ($access as $from => $byId) {
+            $line = fn(string $key, string $to, string $device) => ['key' => $key, 'network' => $about($from, $to)[0] ?? null,
+                'about' => $about($from, $to), 'step' => Text::t('allow %s to reach %s: %s', $name($from),
+                    $device !== '' ? sprintf('%s (%s)', $name($to), $device) : $name($to), Services::shortName('all', [])),
+                'what' => self::descr($name($from), sprintf('exception to %s (all)', $name($to)))];
+            $out["access:$from"] = [];
+            foreach ($current("alias:access:$from") as $entry) {
+                $to = $refOf($entry);
+                if ($to !== null) {
+                    $out["access:$from"][$entry] = $line("exc:$from:$entry", $to, Ip4::isAddress($entry) ? $entry : '');
+                }
+            }
+            foreach ($byId as $id => $entry) {
+                $e = $settings['exceptions'][$id];
+                $out["access:$from"][$entry] = $line("exc:$id", (string)$e['to_network'], (string)$e['to_device']);
+            }
+        }
+        return $out;
+    }
+
+    private static function ownRules(string $uuid, array $net, string $src, array $closed): array
     {
         $name = (string)$net['name'];
         $offline = ($net['access_level'] ?? '') === 'offline';
@@ -302,22 +408,9 @@ final class Rules
             $add('admin', Text::t('allow the router admin page'), ['action' => 'pass', 'destination_net' => '(self)',
                 'description' => self::descr($name, 'router (admin page)')]);
         }
-        $blockOther = !empty($net['block_to_other']);
-        if ($blockOther || $offline) {
-            // own DNS servers inside other networks (e.g. a Pi-hole) stay reachable
-            foreach (array_values(array_unique(array_filter([(string)($net['dns1'] ?? ''), (string)($net['dns2'] ?? '')]))) as $i => $server) {
-                if (self::isPrivate($server)) {
-                    $add("dns_server_$i", Text::t('allow the DNS server %s', $server), ['action' => 'pass',
-                        'protocol' => 'TCP/UDP', 'destination_net' => $server, 'destination_port' => '53',
-                        'ipprotocol' => 'inet', 'description' => self::descr($name, "DNS server $server")]);
-                }
-            }
-        }
-        if ($blockOther) {
-            $add('other', Text::t('block access to your other networks'), ['action' => 'block',
-                'destination_net' => self::ALIAS_PRIVATE, 'description' => self::descr($name, 'block other networks')]);
-        } elseif ($offline) {
-            $add('other', Text::t('allow access to your other networks'), ['action' => 'pass',
+        $r['closed'] = $closed;
+        if ($offline && empty($net['block_to_other'])) {
+            $add('reach', Text::t('allow access to your other networks'), ['action' => 'pass',
                 'destination_net' => self::ALIAS_PRIVATE, 'description' => self::descr($name, 'other networks')]);
         }
         if ($offline) {
@@ -350,28 +443,30 @@ final class Rules
         return ['network' => $owner, 'about' => $about, 'step' => $step, 'fields' => $ordered];
     }
 
-    /** the DNS servers a Force DNS network may use: this router, plus the servers the user set */
-    public static function allowedDns(array $net): array
-    {
-        $servers = [(string)($net['gateway'] ?? '')];
-        foreach ([(string)($net['dns1'] ?? ''), (string)($net['dns2'] ?? '')] as $ip) {
-            if (Ip4::isAddress($ip)) {
-                $servers[] = $ip;
-            }
-        }
-        return array_values(array_unique(array_filter($servers)));
-    }
-
-    public static function dnsAlias(array $net): string
-    {
-        return 'calmwall_dns_' . (int)($net['tag'] ?? 0);
-    }
-
     /** interface key of a network, or "@net:<uuid>" while it does not exist yet */
     public static function ifaceRef(string $uuid, array $net, array $facts): string
     {
         $key = (string)($net['interface'] ?? '');
         return $key !== '' && isset($facts['interfaces'][$key]) ? $key : '@net:' . $uuid;
+    }
+
+    /**
+     * "@net:<uuid>" -> the network's interface key, also inside an interface list; in an alias's content
+     * -> its interface network; left as it is while $iface has no key for it
+     */
+    public static function resolve(array $fields, callable $iface): array
+    {
+        foreach ($fields as $k => $v) {
+            if (!str_contains((string)$v, '@net:')) {
+                continue;
+            }
+            $sep = $k === 'content' ? "\n" : ',';
+            $fields[$k] = implode($sep, array_map(function (string $part) use ($iface, $k): string {
+                $key = str_starts_with($part, '@net:') ? $iface(substr($part, 5)) : '';
+                return $key === '' ? $part : ($k === 'content' ? "__{$key}_network" : $key);
+            }, explode($sep, (string)$v)));
+        }
+        return $fields;
     }
 
     public static function descr(string $network, string $what): string

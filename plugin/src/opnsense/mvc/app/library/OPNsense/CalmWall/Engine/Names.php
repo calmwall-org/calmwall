@@ -124,11 +124,6 @@ final class Names
         return self::MARKER . ' ' . $name . ' DHCP';
     }
 
-    public static function dnsDescr(string $name): string
-    {
-        return self::MARKER . ' ' . $name . ' DNS';
-    }
-
     public static function isManaged(?string $descr): bool
     {
         return $descr !== null && strpos($descr, self::MARKER) === 0;

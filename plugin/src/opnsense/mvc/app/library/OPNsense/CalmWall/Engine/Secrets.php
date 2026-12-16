@@ -63,6 +63,16 @@ final class Secrets
         return count($parts) > 0 && max(array_map('strlen', $parts)) >= 16 && !preg_match('#^[a-z0-9._-]+(/[a-z0-9._-]+)+$#', $s);
     }
 
+    /** what another process said, for an answer: masked and at most 300 characters; all of it, masked, to syslog */
+    public static function said(string $out): string
+    {
+        $text = self::mask(trim(mb_scrub($out, 'UTF-8')));
+        if ($text !== '') {
+            syslog(LOG_ERR, 'calmwall: ' . $text);
+        }
+        return mb_strlen($text) > 300 ? mb_substr($text, 0, 300) . '…' : $text;
+    }
+
     /** an exception for a log line: its class and masked message, never its trace arguments */
     public static function exception(\Throwable $e): string
     {

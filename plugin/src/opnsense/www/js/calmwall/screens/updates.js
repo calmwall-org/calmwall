@@ -5,7 +5,7 @@
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
-import { badge, button, card, changeButton, confirmDialog, formatTime, loading, notice, pageHeader } from 'cw/ui.js';
+import { badge, button, card, changeButton, confirmDialog, formatTime, icon, loading, notice, pageHeader } from 'cw/ui.js';
 import { flash, refresh } from 'cw/flash.js';
 import { openOpnsense } from 'cw/opnsense.js';
 import { isSignedOut, signedOut } from 'cw/signedout.js';
@@ -73,7 +73,7 @@ function osProgress(job, settling, closable) {
     const fill = h('div', { class: 'cw-bar-fill' });
     const bar = h('div', { class: 'cw-bar cw-update-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': t('Update progress') }, fill);
     const time = h('span', { class: 'cw-update-elapsed' });
-    const line = h('p', { class: 'cw-update-line', 'aria-live': 'polite' });
+    const line = h('div', { class: 'cw-update-line', 'aria-live': 'polite' });
     const log = h('pre', { class: 'cw-update-log' }, t('Starting…'));
     // opened after the restart: download, install and restart are behind it
     let step = settling ? 'check' : 'download';
@@ -103,7 +103,7 @@ function osProgress(job, settling, closable) {
             : step === 'restart' && restartMin >= 10 ? [h('strong', null, t('Taking longer than usual. Do not turn off the power.'))]
                 : step === 'restart' ? [h('strong', null, t('Do not turn off the router.')), ' ',
                     t('The router is restarting. Nothing to press — this page comes back by itself in 2–5 minutes.')]
-                    : step === 'check' ? checkText(checkLine(check), close)
+                    : step === 'check' ? checkText(checkLine(check), close, Boolean(check))
                         : step === 'done' ? [t('Done.')] : [h('strong', null, t('Do not turn off the router.'))]));
     };
     const move = (next) => {
@@ -151,14 +151,15 @@ function osProgress(job, settling, closable) {
     };
 }
 
-/** the line of the Check step after the restart (checkLine) */
-function checkText(kind, close) {
+/** the line of the Check step (checkLine); only the router's own boot time proves the restart */
+function checkText(kind, close, restarted) {
     if (kind === 'long') {
         return [t('This takes longer than usual. The router works; you can leave this page. Health keeps watching.'), close && ' ', close];
     }
-    // Health has not judged the update yet
-    return [h('strong', null, t('Do not turn off the router.')), ' ',
-        kind === 'almost' ? t('Almost done.') : t('Finishing the update: checking that everything works, about 3 minutes.')];
+    // the update is installed by now: Health has not judged it yet, but nothing needs the router left alone
+    return [h('p', { class: 'cw-ok-line' }, icon('check'), h('strong', null, restarted ? t('Update installed. The router has restarted and works.') : t('Update installed.'))),
+        h('p', null, kind === 'almost' ? t('Almost done.')
+            : t('CalmWall is checking that every setting came back as before. This takes a few minutes. You can use the internet and close this page.'))];
 }
 
 /** the progress of a running update: OPNsense's firmware log; an OPNsense update may restart the router */

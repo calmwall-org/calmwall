@@ -98,15 +98,21 @@ A line at the bottom counts firewall rules that were added by hand in OPNsense. 
 
 ## The firewall rules need an update
 
-After an update of CalmWall the page may show "The firewall rules need an update", with the bar at the bottom.  
-Press **Apply** to put the newer rules in place.
+After an update of CalmWall the page may show "The firewall rules need an update. CalmWall has newer firewall rules for your networks. Apply puts them in place.", with the bar at the bottom. Health shows "CalmWall firewall rules need an update".  
+Press **Apply** to put the newer rules in place. Until then the networks keep the rules they had.
+
+From 0.5.2 to 0.5.3 the Apply says: "CalmWall moves its firewall rules to aliases. Who can reach whom stays the same."  
+A network that had its own DNS servers (earlier versions offered them) changes to this router's DNS with this Apply. The step says so, for example "Kids: devices will use the router's DNS instead of 10.57.10.5. Devices in Kids get the new DNS when they reconnect: turn Wi-Fi off and on." Health names those networks before the Apply.
 
 ## What this changes on the router
 
-- Each exception: one allow rule in the OPNsense firewall, on the network the connection starts from, marked "[CalmWall]". Exceptions are for IPv4.
+- An exception on all ports to a network or a device: an entry in the alias "exceptions on all ports" of the network the connection starts from. That alias has one allow rule.
+- Any other exception (one service, or from one device): one allow rule in the OPNsense firewall, on the network the connection starts from.
+- All marked "[CalmWall]". Exceptions are for IPv4.
 - Each device you picked: a fixed address (DHCP reservation) for that device.
 - **Strict**: CalmWall's own list of encrypted DNS addresses and the rules that use it.
-- Removing an exception removes its rule.
+- Removing an exception removes its rule or its alias entry, and ends the connections it allowed.
+- With very many open connections, ending them can make the Apply take longer.
 - Rules and port forwards without the "[CalmWall]" mark are never changed.
 
 A backup is made before an exception is added or removed. You can undo it on the [Backups](backups.md) page.

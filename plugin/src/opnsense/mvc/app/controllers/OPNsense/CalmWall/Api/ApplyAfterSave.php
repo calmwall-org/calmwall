@@ -12,6 +12,7 @@ use OPNsense\CalmWall\Adapter\SaveRuns;
 use OPNsense\CalmWall\Engine\SavedFields;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /**
  * save and apply in one request; when the apply did not run, this save's own fields are put back,
@@ -41,7 +42,7 @@ trait ApplyAfterSave
         $out = (new Backend())->configdpRun('calmwall apply', [$caller, Backups::callerTag(), Backups::userTag() ?: '-', $source, $run], false, 600);
         $result = json_decode(trim((string)$out), true);
         if (!is_array($result)) {
-            $result = ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', trim((string)$out))];
+            $result = ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
         }
         $notRun = SavedFields::notRun($result);
         if ($run !== '-' && ($notRun || $result['status'] === 'error') && SaveRuns::back($run, $notRun)) {

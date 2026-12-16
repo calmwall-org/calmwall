@@ -229,7 +229,7 @@ class Login
         try {
             $backup = $snaps->current() ?? $snaps->create('auto', 'before a change', 'open');
         } catch (\Throwable $e) {
-            return ['status' => 'failed', 'message' => Text::t('No backup could be made, so nothing was changed: %s', $e->getMessage())];
+            return ['status' => 'failed', 'message' => Text::t('No backup could be made, so nothing was changed: %s', Secrets::said($e->getMessage()))];
         }
         $summary = self::summary($req);
         $problem = self::apply($req);

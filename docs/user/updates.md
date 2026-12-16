@@ -48,7 +48,8 @@ It is offered when the router can keep a copy of the whole system (a ZFS boot en
 1. Press **Update through CalmWall**.
 2. The window "Update to OPNsense … through CalmWall?" says what happens. Press **Update OPNsense**.
 3. The router makes a backup and a boot environment. Without both, nothing is installed.
-4. OPNsense's own update runs. The page shows **Download**, **Install**, **Restart**, **Check** and "Do not turn off the router."
+4. OPNsense's own update runs. The page shows **Download**, **Install**, **Restart** and **Check**. "Do not turn off the router." shows during Download, Install and Restart.
+   On **Check** the update is installed: "Update installed. The router has restarted and works." CalmWall then checks that every setting came back as before. This takes a few minutes; you can use the internet and close the page.
 5. If the router restarts, the page comes back by itself in 2–5 minutes. Sign in again.
 
 **Undo update**

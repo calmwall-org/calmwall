@@ -15,10 +15,12 @@ final class States
 {
     /**
      * 'labels': uuids of pass rules whose connections end (a connection keeps the rule that let it in);
-     * 'lan': destinations whose LAN connections end one by one, as the LAN has no own rule
+     * 'lan': destinations whose LAN connections end one by one, as the LAN has no own rule;
+     * 'pairs': [interface, destination] whose connections end one by one (alias entries have no own label)
      */
-    public static function closed(array $actions, array $old, array $managed): array
+    public static function closed(array $actions, array $old, array $managed, array $oldAliases = []): array
     {
+        [$lan, $pairs, $replaced] = self::entries($actions, $old, $managed, $oldAliases);
         $blocks = fn(?array $f) => $f !== null && ($f['action'] ?? '') === 'block' && ($f['enabled'] ?? '1') === '1';
         // a network's pass rules of these kinds, as they were
         $passes = function (string $net, array $kinds) use ($managed, $old): array {
@@ -26,7 +28,6 @@ final class States
             return array_filter($refs, fn($r) => ($old[$r]['action'] ?? '') === 'pass');
         };
         $labels = [];
-        $lan = [];
         foreach ($actions as $a) {
             if (!in_array($a['op'], ['fw.rule_add', 'fw.rule_set', 'fw.rule_del'], true)) {
                 continue;
@@ -41,14 +42,8 @@ final class States
                 } else {
                     $labels = array_merge($labels, $passes($m[1], ['internet', 'scan']));
                 }
-            } elseif ($newly && preg_match('/^(.+):(other|protect:(.+))$/', $key, $m) === 1) {
-                $from = $m[3] ?? $m[1];
-                if ($from !== 'lan') {
-                    $labels = array_merge($labels, $passes($from, ['internet', 'scan', 'other']));
-                } elseif (!str_starts_with($new['destination_net'], '@')) {
-                    $lan[] = $new['destination_net'];
-                }
-            } elseif (str_starts_with($key, 'exc:') && $was !== null && !self::keeps($was, $new)) {
+            } elseif (str_starts_with($key, 'exc:') && $was !== null && !self::keeps($was, $new)
+                && !($new === null && in_array(self::entry((string)$was['destination_net']), $replaced[$was['interface']] ?? [], true))) {
                 // the LAN reaches the router through OPNsense's own rule, so a LAN exception's label
                 // may also hold connections to the router's address in the target network
                 if ($was['interface'] === Rules::LAN_GROUP) {
@@ -58,7 +53,75 @@ final class States
                 }
             }
         }
-        return ['labels' => array_values(array_unique($labels)), 'lan' => array_values(array_unique($lan))];
+        return ['labels' => array_values(array_unique($labels)), 'lan' => array_values(array_unique($lan)),
+            'pairs' => array_values(array_unique($pairs, SORT_REGULAR))];
+    }
+
+    /**
+     * what the closed and access aliases newly block, per source interface; an entry that was blocked
+     * before (by the old alias or a block rule on the same interface) ends nothing, so the upgrade ends nothing
+     */
+    private static function entries(array $actions, array $old, array $managed, array $oldAliases): array
+    {
+        $split = fn(string $c) => array_values(array_filter(array_map(fn($e) => self::entry(trim($e)), explode("\n", $c)),
+            fn($e) => $e !== '' && !str_starts_with($e, '@net:')));
+        $ifaceOf = function (string $src) use ($actions, $managed, $old): string {
+            if ($src === 'lan') {
+                return Rules::LAN_GROUP;
+            }
+            foreach ($actions as $a) {
+                if (in_array($a['op'], ['fw.rule_add', 'fw.rule_set'], true) && in_array($a['key'] ?? '', ["$src:closed", "$src:access"], true)) {
+                    return (string)$a['fields']['interface'];
+                }
+            }
+            return (string)($old[$managed["$src:closed"]['ref'] ?? '']['interface'] ?? '');
+        };
+        $managedRefs = array_flip(array_column($managed, 'ref'));
+        $lan = [];
+        $pairs = [];
+        $replaced = [];
+        foreach ($actions as $a) {
+            if (!in_array($a['op'], ['fw.alias_add', 'fw.alias_set'], true)
+                || preg_match('/^alias:(closed|access):(.+)$/', (string)($a['key'] ?? ''), $m) !== 1) {
+                continue;
+            }
+            $iface = $ifaceOf($m[2]);
+            if ($iface === '' || str_starts_with($iface, '@net:')) {
+                continue; // a network still to be made has no connections
+            }
+            $new = $split((string)$a['fields']['content']);
+            $was = $a['op'] === 'fw.alias_set' ? $split((string)($oldAliases[$a['uuid'] ?? '']['content'] ?? '')) : [];
+            if ($m[1] === 'access') {
+                $replaced[$iface] = $new;
+                $gone = array_diff($was, $new);
+            } else {
+                foreach ($old as $ref => $r) {
+                    if (isset($managedRefs[$ref]) && ($r['action'] ?? '') === 'block' && ($r['interface'] ?? '') === $iface
+                        && ($r['destination_not'] ?? '0') !== '1') {
+                        $was[] = self::entry((string)$r['destination_net']);
+                    }
+                }
+                $gone = in_array('private', $was, true) ? [] : array_diff($new, $was);
+            }
+            foreach ($gone as $to) {
+                if ($iface === Rules::LAN_GROUP) {
+                    $lan[] = $to;
+                } else {
+                    $pairs[] = [$iface, $to];
+                }
+            }
+        }
+        return [$lan, $pairs, $replaced];
+    }
+
+    /** an alias entry or rule destination as States ends it: an interface key, an address or "private" */
+    private static function entry(string $e): string
+    {
+        return match (true) {
+            $e === Rules::ALIAS_PRIVATE => 'private',
+            preg_match('/^__(.+)_network$/', $e, $m) === 1 => $m[1],
+            default => $e,
+        };
     }
 
     /** what `pfctl -k` reports: how many connections it ended, null when it failed */

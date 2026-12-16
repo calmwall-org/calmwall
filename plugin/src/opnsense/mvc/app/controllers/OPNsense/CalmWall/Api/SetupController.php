@@ -148,7 +148,7 @@ class SetupController extends ApiControllerBase
         }
         $n2 = $networks;
         foreach ($d['networks'] as $i => $n) {
-            $n2["new:$i"] = $n + ['type' => 'vlan', 'dns1' => '', 'dns2' => '', 'search_domain' => 'lan', 'ipv6_mode' => 'off',
+            $n2["new:$i"] = $n + ['type' => 'vlan', 'search_domain' => 'lan', 'ipv6_mode' => 'off',
                 'dns_allow' => '', 'dns_block' => '', 'state' => 'pending', 'paused' => false, 'interface' => '', 'vlan_uuid' => ''];
         }
         return [$d, $s, $s2, $n2, $facts];
@@ -156,6 +156,9 @@ class SetupController extends ApiControllerBase
 
     public function previewAction()
     {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
         [$d, $s, $s2, $n2, $facts] = $this->candidate();
         $plan = Planner::plan($s2, $n2, $facts, $this->request->getClientAddress());
         foreach ($plan['errors'] as $uuid => $errors) {
@@ -206,11 +209,11 @@ class SetupController extends ApiControllerBase
         }
         $messages = $mdl->performValidation();
         if ($messages->count() > 0) {
-            $out = [];
+            $problems = [];
             foreach ($messages as $m) {
-                $out[] = $m->getField() . ': ' . $m->getMessage();
+                $problems[] = $m->getField() . ': ' . $m->getMessage();
             }
-            return ['status' => 'failed', 'message' => implode(' ', $out)];
+            return ['status' => 'failed', 'message' => implode(' ', $problems)];
         }
         $mdl->serializeToConfig();
         Config::getInstance()->save();

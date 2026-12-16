@@ -239,15 +239,6 @@ final class Preflight
                     $errors['dhcp_start'] = Text::t('The DHCP range must not include the gateway %s.', $gateway);
                 }
             }
-            foreach (['dns1', 'dns2'] as $field) {
-                $dns = (string)($net[$field] ?? '');
-                if ($dns !== '' && !Ip4::isAddress($dns)) {
-                    $errors[$field] = Text::t('Enter an IPv4 address, or leave it empty to use this router as DNS server.');
-                }
-            }
-            if ((string)($net['dns1'] ?? '') === '' && (string)($net['dns2'] ?? '') !== '') {
-                $errors['dns1'] = Text::t('Fill in DNS 1 first.');
-            }
             $domain = (string)($net['search_domain'] ?? '');
             if ($domain !== '' && !self::isDomain($domain)) {
                 $errors['search_domain'] = Text::t('Use a domain like "lan" or "home.example": letters, digits, "-" and dots.');

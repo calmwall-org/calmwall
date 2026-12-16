@@ -22,6 +22,8 @@ class CalmWall extends BaseModel
         'block_to_other', 'block_from_other', 'block_from_trusted', 'block_admin', 'block_ping',
         'scan_protection', 'force_dns', 'dns_own', 'dns_filter', 'dns_allow', 'dns_block',
     ];
+    /** stored, read for the upgrade, never taken from a caller: every network uses this router's DNS */
+    public const KEPT_FIELDS = ['dns1', 'dns2'];
     public const BOOL_FIELDS = [
         'dhcp_enabled', 'block_to_other', 'block_from_other', 'block_from_trusted', 'block_admin',
         'block_ping', 'scan_protection', 'force_dns', 'dns_own',

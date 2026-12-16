@@ -14,6 +14,7 @@ use OPNsense\CalmWall\CalmWall;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /**
  * Emergency stop and pause: only the stop/pause rules are applied, never other pending changes;
@@ -142,7 +143,7 @@ class ProtectionController extends ApiControllerBase
         $out = (new Backend())->configdpRun('calmwall protection', [$caller], false, 300);
         $result = json_decode(trim((string)$out), true);
         if (!is_array($result)) {
-            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', trim((string)$out))];
+            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
         }
         if (($result['status'] ?? '') === 'queued') {
             // the engine is busy: the runner on the router does it as soon as it is free

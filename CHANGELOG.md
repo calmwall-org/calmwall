@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3
+
+1. Firewall rules are now short and identical across all networks — what can reach what is handled by two aliases per network. After updating, Health will ask you to apply the rules once, and your existing access stays the same.
+2. Per-network DNS servers are gone: every CalmWall network now uses this router's DNS. Any network with custom DNS switches over once you click Apply, and devices pick it up the next time they reconnect.
+3. After an OPNsense update reboots the router, the Check step now confirms that the update is installed and the router is up, letting you know you're online and safe to close the page.
+4. Security hardening: tighter checks on several internal API calls and temp files, plus error messages no longer leak internal details..
+
 ## 0.5.2
 
 1. Logging in on a router installed from the CalmWall image now opens CalmWall straight away.

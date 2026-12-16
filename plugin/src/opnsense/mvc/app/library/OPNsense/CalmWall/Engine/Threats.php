@@ -20,7 +20,7 @@ final class Threats
     public const DOH_PORTS = 'calmwall_doh_ports';
     /** right after emergency stop (100) and pause (110), before scan protection (150) */
     public const SEQ_THREAT = 120;
-    /** Force DNS block of DoH addresses: before the DoT block (390), own servers just before */
+    /** Force DNS block of DoH addresses: before the DoT block (390), the Apple/CDN pass just before */
     public const SEQ_DOH_PASS = 388;
     public const SEQ_DOH = 389;
     /**
@@ -150,17 +150,6 @@ final class Threats
                 $net = $src['net'] ?? null;
                 if ($net === null || !self::usesDoh($net)) {
                     continue;
-                }
-                // public DNS servers the person set for this network stay usable
-                $own = array_values(array_filter(array_slice(Rules::allowedDns($net), 1), fn($ip) => !Rules::isPrivate($ip)));
-                foreach ($own as $i => $ip) {
-                    $out['rules']["$key:doh_own_$i"] = $rule($src['owner'], [$src['owner']],
-                        Text::t('allow encrypted DNS to %s, which you set', $ip), [
-                            'action' => 'pass', 'interface' => $src['iface'], 'protocol' => 'TCP/UDP',
-                            'destination_net' => $ip, 'destination_port' => self::DOH_PORTS, 'ipprotocol' => 'inet',
-                            'sequence' => (string)self::SEQ_DOH_PASS,
-                            'description' => Rules::descr($src['name'], "Force DNS: encrypted DNS to $ip"),
-                        ]);
                 }
                 $out['rules']["$key:doh_exempt"] = $rule($src['owner'], [$src['owner']], $strict
                     ? Text::t('keep Apple services working (Apple addresses are left out of the DoH block)')

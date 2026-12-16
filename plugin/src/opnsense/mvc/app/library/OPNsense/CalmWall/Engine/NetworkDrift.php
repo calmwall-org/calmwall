@@ -47,7 +47,7 @@ final class NetworkDrift
                     'interface' => fn() => Text::t('its DHCP range on its own interface'),
                 ]),
                 'dhcp.range_del' => [Text::t('its DHCP range removed (DHCP is off in CalmWall)')],
-                'dhcp.option_add', 'dhcp.option_set', 'dhcp.option_del' => [Text::t('the DNS servers that DHCP hands out')],
+                'dhcp.option_del' => [Text::t('the DNS servers that DHCP hands out')],
                 default => null,
             };
             if ($words === null || in_array(null, $words, true)) {

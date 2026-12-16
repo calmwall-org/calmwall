@@ -61,7 +61,9 @@ class HealthFacts
             'monit_suricata' => Facts::monitSuricata(),
             'force_dns_any' => !empty(array_filter($networks, [Threats::class, 'usesDoh'])),
             'login' => Login::facts(),
-            'fw_changes' => count(array_filter($plan['actions'], fn($a) => strpos($a['op'], 'fw.') === 0 && $a['op'] !== 'fw.apply')),
+            'fw_changes' => count(array_filter($plan['actions'], fn($a) => (strpos($a['op'], 'fw.') === 0 && $a['op'] !== 'fw.apply')
+                || $a['op'] === 'dhcp.option_del')),
+            'own_dns_left' => Planner::ownDnsLeft($networks, $facts),
         ]);
         self::$internet = Health::internet($internet, $checks);
         if (!CalmWall::viewOnly()) {

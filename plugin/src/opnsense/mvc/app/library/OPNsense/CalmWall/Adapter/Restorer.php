@@ -13,6 +13,7 @@ use OPNsense\CalmWall\Engine\RestoreLogins;
 use OPNsense\CalmWall\Engine\RestorePlan;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /**
  * restore a backup: load the copy and re-apply, under the engine lock; the emergency stop, paused
@@ -115,7 +116,7 @@ class Restorer
             try {
                 $this->run('post', $planFile);
             } catch (\Throwable $e) {
-                $this->log[] = ['step' => 'post', 'result' => 'failed', 'message' => $e->getMessage()];
+                $this->log[] = ['step' => 'post', 'result' => 'failed', 'message' => Secrets::mask($e->getMessage())];
                 exec(self::RELOAD_ALL . ' 2>&1', $out, $rc);
                 $this->log[] = ['step' => 'reload_all', 'result' => $rc === 0 ? 'ok' : 'failed'];
             }
@@ -127,7 +128,7 @@ class Restorer
             $this->snaps->update($before['id'], ['status' => 'failed', 'summary' => $summary]);
             (new Events())->add('config.restore_failed', 'error', 'CalmWall',
                 Text::t('The backup of %s could not be restored: %s', $when, $e->getMessage()), json_encode($this->log));
-            return ['status' => 'failed', 'message' => $e->getMessage(), 'log' => $this->log];
+            return ['status' => 'failed', 'message' => Secrets::said($e->getMessage()), 'log' => $this->log];
         } finally {
             @unlink($planFile);
             if ($loaded !== $copy) {
@@ -195,7 +196,7 @@ class Restorer
         exec('/usr/local/bin/php ' . escapeshellarg(self::REAPPLY) . ' ' . $phase . ' ' . escapeshellarg($planFile) . ' 2>&1', $out, $rc);
         $result = json_decode((string)end($out), true);
         $this->log[] = ['step' => $phase, 'result' => $rc === 0 && ($result['status'] ?? '') === 'ok' ? 'ok' : 'failed',
-            'done' => $result['done'] ?? [], 'output' => $result['output'] ?? implode("\n", array_slice($out, -5))];
+            'done' => $result['done'] ?? [], 'output' => Secrets::mask((string)($result['output'] ?? implode("\n", array_slice($out, -5))))];
         if ($rc !== 0 || ($result['status'] ?? '') !== 'ok') {
             throw new \RuntimeException("re-apply ($phase) failed");
         }

@@ -18,6 +18,7 @@ use OPNsense\CalmWall\Engine\Login as Rules;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /**
  * Router login, only for a logged-in person: the change is confirmed by logging in again; the secret
@@ -235,7 +236,7 @@ class SecurityController extends ApiControllerBase
         $result = json_decode(trim((string)$out), true);
         if (!is_array($result)) {
             @unlink(Login::requestFile(Backups::callerTag()));
-            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', trim((string)$out))];
+            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
         }
         return $result;
     }

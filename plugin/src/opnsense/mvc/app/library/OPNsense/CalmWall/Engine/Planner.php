@@ -25,7 +25,7 @@ final class Planner
             }
             $safe = str_starts_with($op, 'fw.dnsbl_') || $op === 'dns.dnsbl_apply' || $key === 'ids:cron'
                 || (str_starts_with($op, 'fw.alias_') && preg_match('/^alias:(threats?(:|$)|doh_)/', $key) === 1)
-                || (str_starts_with($op, 'fw.rule_') && preg_match('/(^|:)(threats|doh|doh_exempt|doh_own_\d+)$/', $key) === 1);
+                || (str_starts_with($op, 'fw.rule_') && preg_match('/(^|:)(threats|doh|doh_exempt)$/', $key) === 1);
             if (!$safe) {
                 return false;
             }
@@ -339,7 +339,24 @@ final class Planner
     /** drift is replaced only with $repair; stop and pause rules are never left out, even for drift or errors */
     private static function planRules(array $settings, array $networks, array $facts, array $errors, bool $repair): array
     {
-        $desired = Rules::desired($settings, $networks, $facts);
+        // a network with errors changes nothing in this apply: one it cannot create is left out, one it
+        // cannot delete stays, and its entries in shared aliases stay as they are (keepErrored)
+        $kept = [];
+        foreach ($networks as $uuid => $n) {
+            if (!isset($errors[$uuid])) {
+                $kept[$uuid] = $n;
+            } elseif (self::wasCreated($n)) {
+                $kept[$uuid] = ($n['state'] ?? '') === 'deleting' ? array_merge($n, ['state' => 'applied']) : $n;
+            }
+        }
+        $desired = Rules::desired($settings, $kept, $facts);
+        $errTokens = [];
+        $errGateways = [];
+        foreach (array_keys($errors) as $uuid) {
+            $key = (string)($networks[$uuid]['interface'] ?? '');
+            array_push($errTokens, "@net:$uuid", ...($key !== '' ? [$key, "__{$key}_network"] : []));
+            array_push($errGateways, (string)($networks[$uuid]['gateway'] ?? ''), (string)($facts['interfaces'][$key]['ipv4'][0][0] ?? ''));
+        }
         $dns = Dns::desired($settings);
         $filters = Filters::desired(self::filterSources($settings, $networks, $facts));
         $managed = $facts['managed'] ?? [];
@@ -352,13 +369,12 @@ final class Planner
         $frozen = fn(array $about) => !empty(array_intersect($about, $errored));
 
         $resolve = function (array $fields) use ($networks, $facts, $managed): array {
+            $fields = Rules::resolve($fields, function (string $uuid) use ($networks, $facts): string {
+                $key = (string)($networks[$uuid]['interface'] ?? '');
+                return $key !== '' && isset($facts['interfaces'][$key]) ? $key : '';
+            });
             foreach ($fields as $k => $v) {
-                if (strpos((string)$v, '@net:') === 0) {
-                    $key = (string)($networks[substr($v, 5)]['interface'] ?? '');
-                    if ($key !== '' && isset($facts['interfaces'][$key])) {
-                        $fields[$k] = $key;
-                    }
-                } elseif ($v === '@alias:scanners' && isset($managed['alias:scanners'])) {
+                if ($v === '@alias:scanners' && isset($managed['alias:scanners'])) {
                     $fields[$k] = $managed['alias:scanners']['ref'];
                 }
             }
@@ -392,7 +408,9 @@ final class Planner
             foreach ($want as $key => $spec) {
                 $about = $spec['about'] ?? [];
                 $protect = $kind === 'rule' && self::isProtectionKey($key);
-                if ($frozen($about) && !$protect) {
+                // a shared alias or NAT rule is not held back: keepErrored keeps the entries of networks with errors
+                $shared = ($spec['network'] ?? null) === null && in_array($kind, ['alias', 'nat'], true);
+                if ($frozen($about) && !$protect && !$shared) {
                     continue;
                 }
                 $fields = $resolve($spec['fields']);
@@ -408,10 +426,18 @@ final class Planner
                     }
                 }
                 $fix = $repair || $protect;
-                $base = ['key' => $key, 'network' => $spec['network'] ?? null, 'about' => $about,
-                    'step' => $spec['step'] ?? '', 'fields' => $fields];
                 $link = $managed[$key] ?? null;
                 $actual = $link !== null ? ($facts[$factKey][$link['ref']] ?? null) : null;
+                if ($errTokens !== [] && in_array($kind, ['alias', 'nat'], true)) {
+                    // the router's address stays allowed while the NAT rule keeps the interface; a block keeps what it wants
+                    $fields = self::keepErrored($fields, $kind === 'alias' ? 'content' : 'interface', $actual,
+                        $key === 'alias:dns_allowed' ? array_filter($errGateways) : $errTokens, str_starts_with($key, 'alias:closed:'));
+                }
+                $base = ['key' => $key, 'network' => $spec['network'] ?? null, 'about' => $about,
+                    'step' => $spec['step'] ?? '', 'fields' => $fields];
+                if (isset($spec['lines'])) {
+                    $base['entries'] = self::entryChanges($spec['lines'], $actual, $fields, $resolve);
+                }
                 if ($link === null) {
                     $last[] = array_merge(['op' => "fw.{$kind}_add"], $base);
                 } elseif ($actual === null) {
@@ -434,7 +460,12 @@ final class Planner
                     $set = array_merge(['op' => "fw.{$kind}_set", 'uuid' => $link['ref']], $base);
                     // a rule that lets go of the network group must do so before the last network takes the group away
                     $inGroup = fn(array $f) => in_array(Names::GROUP, explode(',', (string)($f['interface'] ?? '')), true);
-                    if ($kind === 'rule' && $inGroup($actual) && !$inGroup($fields)) {
+                    // an alias or NAT rule lets go of a removed network before its interface goes
+                    $entries = fn(array $f) => array_merge(explode("\n", (string)($f['content'] ?? '')), explode(',', (string)($f['interface'] ?? '')));
+                    $drops = array_diff($entries($actual), $entries($fields));
+                    $leaving = array_filter($networks, fn($n) => ($n['state'] ?? '') === 'deleting' && (string)($n['interface'] ?? '') !== ''
+                        && array_intersect([(string)$n['interface'], '__' . $n['interface'] . '_network'], $drops) !== []);
+                    if (($kind === 'rule' && $inGroup($actual) && !$inGroup($fields)) || (in_array($kind, ['alias', 'nat'], true) && $leaving !== [])) {
                         $early[] = $set;
                     } else {
                         $last[] = $set;
@@ -474,12 +505,18 @@ final class Planner
             ['gw:monitor' => []]); // planGateway keeps or forgets its own link
         $dels = ['rule' => [], 'alias' => [], 'group' => [], 'host' => [], 'nat' => [], 'dot' => [], 'dnsbl' => [], 'setting' => []];
         $linkedRefs = [];
+        $sharedDns = isset($desired['nats']['dns_rdr']) ? explode(',', $resolve($desired['nats']['dns_rdr']['fields'])['interface']) : [];
         foreach ($managed as $key => $link) {
             $linkedRefs[] = $link['ref'];
             if (isset($wanted[$key])) {
                 continue;
             }
             $about = array_values(array_intersect(array_keys($networks), explode(':', $key)));
+            if ($link['kind'] === 'nat' && $about === []) {
+                // the shared Force DNS rule concerns the networks still on its interface list
+                $ifs = explode(',', (string)($facts['fw_nats'][$link['ref']]['interface'] ?? ''));
+                $about = array_keys(array_filter($networks, fn($n) => in_array((string)($n['interface'] ?? ''), $ifs, true)));
+            }
             // frozen rules of networks with errors may still use the aliases and the LAN group
             if (($frozen($about) && !self::isProtectionKey($key)) || ($link['kind'] !== 'rule' && !empty($errored))) {
                 continue;
@@ -487,8 +524,13 @@ final class Planner
             $what = $facts['fw_rules'][$link['ref']]['description'] ?? $facts['fw_aliases'][$link['ref']]['name']
                 ?? $facts['dhcp_hosts'][$link['ref']]['descr'] ?? $facts['fw_nats'][$link['ref']]['descr']
                 ?? $facts['unbound_dots'][$link['ref']]['description'] ?? $facts['unbound_dnsbl'][$link['ref']]['description'] ?? $key;
+            // an old Force DNS rule of one network says nothing while the shared one covers that network
+            $covered = preg_match('/^(?:alias:dns:)?([^:]+)(?::dns_rdr)?$/', $key, $m) === 1 && $key !== $m[1]
+                && in_array((string)($networks[$m[1]]['interface'] ?? ''), $sharedDns, true);
+            $rule = $link['kind'] === 'rule' && str_starts_with($key, 'exc:') ? ($facts['fw_rules'][$link['ref']] ?? null) : null;
             $dels[$link['kind']][] = ['op' => "fw.{$link['kind']}_del", 'key' => $key, 'uuid' => $link['ref'],
-                'network' => null, 'about' => $about, 'what' => $what];
+                'network' => null, 'about' => $about, 'what' => $what] + ($covered ? ['quiet' => true] : [])
+                + ($rule !== null ? ['old' => ['source_net' => (string)$rule['source_net'], 'destination_net' => (string)$rule['destination_net']]] : []);
         }
         foreach (['rule' => 'fw_rules', 'alias' => 'fw_aliases', 'host' => 'dhcp_hosts', 'nat' => 'fw_nats',
             'dot' => 'unbound_dots', 'dnsbl' => 'unbound_dnsbl'] as $kind => $factKey) {
@@ -501,6 +543,7 @@ final class Planner
         }
         // a setting link is never deleted from OPNsense, only forgotten
         $dels['setting'] = array_map(fn($d) => array_merge($d, ['op' => 'dns.setting_forget']), $dels['setting']);
+        $late = self::lateDeletes($dels, $networks, $facts);
         // the NAT rules go first: they name the aliases
         $first = array_merge($early, $dels['nat'], $dels['rule'], $dels['alias'], $dels['group'], $dels['host'], $dels['dot'],
             $dels['dnsbl'], $dels['setting']);
@@ -522,6 +565,10 @@ final class Planner
             || strpos($a['op'], 'fw.nat') === 0))) {
             $last[] = ['op' => 'fw.apply', 'network' => null];
         }
+        if ($late !== []) {
+            // blocks that are replaced go after their replacement is in place, so nothing is open in between
+            $last = array_merge($last, $late, [['op' => 'fw.apply', 'network' => null]]);
+        }
         if (!empty(array_filter($last, fn($a) => strpos($a['op'], 'fw.dot') === 0 || ($a['op'] === 'dns.setting' && empty($a['quiet']))))) {
             $last[] = ['op' => 'dns.apply', 'network' => null];
         }
@@ -530,7 +577,19 @@ final class Planner
             $last[] = ['op' => 'dns.dnsbl_apply', 'network' => null, 'about' => array_values(array_unique(array_merge(
                 ...array_map(fn($a) => $a['about'] ?? [], array_filter($last, fn($a) => strpos($a['op'], 'fw.dnsbl') === 0)))))];
         }
-        if (!empty(array_filter($last, fn($a) => strpos($a['op'], 'fw.host') === 0))) {
+        // own DNS servers are gone: a DHCP option left from them goes with the rules, so Health names it as a rules update
+        $options = false;
+        foreach ($networks as $uuid => $n) {
+            $option = $facts['dnsmasq']['options'][$n['dhcp_option_uuid'] ?? ''] ?? null;
+            if ($option !== null && !isset($errors[$uuid]) && ($n['state'] ?? '') !== 'deleting' && !empty($n['dhcp_enabled'])) {
+                $last[] = ['op' => 'dhcp.option_del', 'network' => $uuid, 'about' => [$uuid], 'uuid' => $n['dhcp_option_uuid'],
+                    'step' => Text::t('%s: devices will use the router\'s DNS instead of %s.', (string)$n['name'],
+                        str_replace(',', ', ', (string)($option['value'] ?? ''))) . ' '
+                        . Text::t('Devices in %s get the new DNS when they reconnect: turn Wi-Fi off and on.', (string)$n['name'])];
+                $options = true;
+            }
+        }
+        if ($options || !empty(array_filter($last, fn($a) => strpos($a['op'], 'fw.host') === 0))) {
             $last[] = ['op' => 'dhcp.apply', 'network' => null];
         }
         return [$first, $last, $drift, $uncovered];
@@ -571,6 +630,119 @@ final class Planner
             $out[] = ['op' => 'fw.apply', 'network' => null];
         }
         return $out;
+    }
+
+    /**
+     * takes out of $dels the old blocks and Force DNS rules that the new layout replaces, with the aliases
+     * they name; what names a leaving network or group, or an alias holding one, stays first
+     */
+    private static function lateDeletes(array &$dels, array $networks, array $facts): array
+    {
+        $leaving = [];
+        foreach ($networks as $n) {
+            if (($n['state'] ?? '') === 'deleting' && (string)($n['interface'] ?? '') !== '') {
+                array_push($leaving, (string)$n['interface'], '__' . $n['interface'] . '_network');
+            }
+        }
+        $groups = array_map(fn($d) => (string)($facts['groups'][$d['uuid']]['ifname'] ?? ''), $dels['group']);
+        $content = [];
+        foreach ($facts['fw_aliases'] ?? [] as $a) {
+            $content[(string)($a['name'] ?? '')] = explode("\n", (string)($a['content'] ?? ''));
+        }
+        // the objects a rule names, with what its aliases hold
+        $names = function (array $r, array $fields) use ($content): array {
+            $out = array_merge(...array_map(fn($k) => explode(',', (string)($r[$k] ?? '')), $fields));
+            return array_merge($out, ...array_map(fn($n) => $content[$n] ?? [], $out));
+        };
+        $late = ['nat' => [], 'rule' => [], 'alias' => []];
+        $named = [];
+        foreach (['rule' => ['fw_rules', '/^[^:]+:(protect:[^:]+|other)$/', ['interface', 'source_net', 'destination_net']],
+            'nat' => ['fw_nats', '/^[^:]+:dns_rdr$/', ['interface', 'source_network', 'destination_network']]] as $kind => [$factKey, $replaced, $fields]) {
+            foreach ($dels[$kind] as $i => $d) {
+                $r = $facts[$factKey][$d['uuid']] ?? null;
+                if ($r === null || preg_match($replaced, (string)$d['key']) !== 1 || ($kind === 'rule' && ($r['action'] ?? '') !== 'block')
+                    || array_intersect(array_merge($leaving, $groups), $names($r, $fields)) !== []) {
+                    continue;
+                }
+                $late[$kind][] = $d;
+                array_push($named, ...array_merge(...array_map(fn($k) => explode(',', (string)($r[$k] ?? '')), $fields)));
+                unset($dels[$kind][$i]);
+            }
+            $dels[$kind] = array_values($dels[$kind]);
+        }
+        foreach ($dels['alias'] as $i => $d) {
+            if (in_array((string)($facts['fw_aliases'][$d['uuid']]['name'] ?? ''), $named, true)) {
+                $late['alias'][] = $d;
+                unset($dels['alias'][$i]);
+            }
+        }
+        $dels['alias'] = array_values($dels['alias']);
+        return array_merge($late['nat'], $late['rule'], $late['alias']);
+    }
+
+    /** entries of networks with errors stay where they are now (in or out); the rest follow the settings */
+    private static function keepErrored(array $fields, string $field, ?array $actual, array $tokens, bool $addWanted = false): array
+    {
+        if (!isset($fields[$field])) {
+            return $fields;
+        }
+        $sep = $field === 'content' ? "\n" : ',';
+        $split = fn(string $v) => array_values(array_filter(explode($sep, $v), fn($p) => $p !== ''));
+        $want = $split((string)$fields[$field]);
+        $have = $split((string)($actual[$field] ?? ''));
+        $out = array_filter($want, fn($p) => !in_array($p, $tokens, true) || in_array($p, $have, true)
+            || ($addWanted && !str_starts_with($p, '@net:')));
+        foreach ($have as $p) {
+            if (in_array($p, $tokens, true) && !in_array($p, $out, true)) {
+                $out[] = $p;
+            }
+        }
+        $fields[$field] = implode($sep, $out);
+        return $fields;
+    }
+
+    /** the entries an alias gains and loses, as the rule actions they stand for (Changes::lines) */
+    private static function entryChanges(array $lines, ?array $actual, array $fields, callable $resolve): array
+    {
+        $split = fn(string $v) => array_values(array_filter(explode("\n", $v), fn($e) => $e !== ''));
+        $byEntry = [];
+        foreach ($lines as $entry => $line) {
+            $byEntry[(string)$resolve(['content' => (string)$entry])['content']] = $line;
+        }
+        $old = $split((string)($actual['content'] ?? ''));
+        $new = $split((string)($fields['content'] ?? ''));
+        $out = [];
+        foreach (array_diff($new, $old) as $e) {
+            if (isset($byEntry[$e])) {
+                $l = $byEntry[$e];
+                $out[] = ['op' => 'fw.rule_add', 'key' => $l['key'], 'network' => $l['network'], 'about' => $l['about'], 'step' => $l['step'],
+                    'what' => $l['what'], 'entry' => $e];
+            }
+        }
+        foreach (array_diff($old, $new) as $e) {
+            if (isset($byEntry[$e])) {
+                $l = $byEntry[$e];
+                $out[] = ['op' => 'fw.rule_del', 'key' => $l['key'], 'network' => null, 'about' => $l['about'], 'what' => $l['what']];
+            }
+        }
+        return $out;
+    }
+
+    /** names of the networks that still have own DNS servers in place: the DHCP option, passes, or an allowed server */
+    public static function ownDnsLeft(array $networks, array $facts): array
+    {
+        $names = [];
+        foreach ($networks as $uuid => $n) {
+            $keys = array_filter(array_keys($facts['managed'] ?? []), fn($k) => preg_match('/^' . preg_quote((string)$uuid, '/')
+                . ':(dns_server_\d+|doh_own_\d+)$/', (string)$k) === 1);
+            $alias = $facts['fw_aliases'][$facts['managed']["alias:dns:$uuid"]['ref'] ?? ''] ?? null;
+            $servers = array_diff(array_filter(explode("\n", (string)($alias['content'] ?? ''))), [(string)($n['gateway'] ?? '')]);
+            if (($n['state'] ?? '') !== 'deleting' && ($keys !== [] || $servers !== []
+                || isset($facts['dnsmasq']['options'][$n['dhcp_option_uuid'] ?? '']))) {
+                $names[] = (string)$n['name'];
+            }
+        }
+        return $names;
     }
 
     /** the rules of the Emergency stop and of Pause */
@@ -758,7 +930,7 @@ final class Planner
                     $dhcpChanged = true;
                 }
             }
-            $dhcpChanged = self::planDnsOption($a, $uuid, $net, $key, $facts) || $dhcpChanged || $deviceChanged;
+            $dhcpChanged = $dhcpChanged || $deviceChanged;
         } else {
             if ($range !== null) {
                 $a[] = ['op' => 'dhcp.range_del', 'network' => $uuid, 'uuid' => $net['dhcp_range_uuid']];
@@ -781,39 +953,6 @@ final class Planner
             $action['network'] = $action['network'] ?? $uuid;
         }
         return $a;
-    }
-
-    /**
-     * DNS servers for DHCP clients (option 6); without dns1/dns2 no option is set: Dnsmasq then
-     * announces the gateway, where Unbound answers
-     */
-    private static function planDnsOption(array &$a, string $uuid, array $net, string $key, array $facts): bool
-    {
-        $servers = array_values(array_filter([(string)($net['dns1'] ?? ''), (string)($net['dns2'] ?? '')]));
-        $option = $facts['dnsmasq']['options'][$net['dhcp_option_uuid'] ?? ''] ?? null;
-        if (empty($servers)) {
-            if ($option !== null) {
-                $a[] = ['op' => 'dhcp.option_del', 'network' => $uuid, 'uuid' => $net['dhcp_option_uuid']];
-                return true;
-            }
-            return false;
-        }
-        $want = ['interface' => $key, 'value' => implode(',', $servers), 'description' => Names::dnsDescr($net['name'])];
-        if ($option === null) {
-            $a[] = array_merge(['op' => 'dhcp.option_add', 'network' => $uuid], $want);
-            return true;
-        }
-        $diff = [];
-        foreach ($want as $field => $value) {
-            if ((string)($option[$field] ?? '') !== (string)$value) {
-                $diff[$field] = $value;
-            }
-        }
-        if (!empty($diff)) {
-            $a[] = ['op' => 'dhcp.option_set', 'uuid' => $net['dhcp_option_uuid'], 'fields' => $diff];
-            return true;
-        }
-        return false;
     }
 
     private static function planDelete(string $uuid, array $net, array $facts): array

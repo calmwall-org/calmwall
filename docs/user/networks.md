@@ -44,7 +44,10 @@ Advanced mode shows two more parts. They follow the VLAN tag until you change th
 **3. Addresses and DNS**
 - **Network address (IPv4)**, **Mask**, **Router address (gateway)**.
 - **Give out addresses automatically (DHCP)**, with the first and last address.
-- **DNS server for devices**.
+- **IPv6**.
+- Under **Advanced**: **Lease time** and **Search domain**.
+
+Devices in every CalmWall network use this router as their DNS server.
 
 **4. Security**
 - **Access level**: **Trusted**, **Isolated** or **Offline**.
@@ -93,8 +96,8 @@ Only the setup wizard on a new router can move the LAN to new addresses ([The se
 
 ## What this changes on the router
 
-- For each network: a VLAN on the home port, an interface with the router's address, a DHCP range and firewall rules in OPNsense. All marked "[CalmWall]".
-- **Force router DNS**: a rule that sends DNS for other servers to the router, and a rule that blocks DNS over TLS.
+- For each network: a VLAN on the home port, an interface with the router's address, a DHCP range, firewall rules and two aliases in OPNsense: "networks it may not reach" and "exceptions on all ports". All marked "[CalmWall]".
+- **Force router DNS**: one rule for all such networks that sends DNS for other servers to the router, and a rule per network that blocks DNS over TLS.
 - **Pause internet**: one blocking rule until you resume.
 - **Delete network**: removes all of it.
 - A backup is made before a network is created, changed or deleted. You can undo that on the [Backups](backups.md) page.

@@ -16,6 +16,7 @@ use OPNsense\CalmWall\Engine\Filters;
 use OPNsense\CalmWall\Engine\Names;
 use OPNsense\CalmWall\Engine\Planner;
 use OPNsense\CalmWall\Engine\Rules;
+use OPNsense\CalmWall\Engine\Secrets;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Firewall\Alias;
 use OPNsense\Firewall\DNat;
@@ -91,7 +92,7 @@ class Executor
                 $warning = $this->warningText();
                 $this->log[] = ['op' => $action['op'], 'network' => $uuid, 'result' => 'ok'] + ($warning !== '' ? ['warning' => $warning] : []);
             } catch (\Throwable $e) {
-                $message = trim($e->getMessage());
+                $message = Secrets::mask(trim($e->getMessage()));
                 $this->log[] = ['op' => $action['op'], 'network' => $uuid, 'result' => 'failed', 'message' => $message]
                     + ($e->getCode() === self::UNTOUCHED ? ['untouched' => true] : []);
                 Config::getInstance()->unlock();
@@ -112,7 +113,7 @@ class Executor
                 $this->ifApply();
                 $this->log[] = ['op' => 'if.apply', 'network' => null, 'result' => 'ok (cleanup)'];
             } catch (\Throwable $e) {
-                $this->log[] = ['op' => 'if.apply', 'network' => null, 'result' => 'failed', 'message' => $e->getMessage()];
+                $this->log[] = ['op' => 'if.apply', 'network' => null, 'result' => 'failed', 'message' => Secrets::mask($e->getMessage())];
             }
         }
         return $failed;
@@ -368,33 +369,6 @@ class Executor
                     if ($uuid !== null && $this->networkField($uuid, 'dhcp_range_uuid') === $a['uuid']) {
                         $this->linkNetwork($uuid, ['dhcp_range_uuid' => '']);
                     }
-                });
-                break;
-            case 'dhcp.option_add':
-                $this->mutate(function () use ($a, $uuid, $resolve) {
-                    $mdl = new Dnsmasq();
-                    $node = $mdl->dhcp_options->Add();
-                    Created::add((string)$node->getAttribute('uuid'));
-                    $node->setNodes(['type' => 'set', 'option' => Facts::DNS_OPTION,
-                        'interface' => $resolve($a['interface']), 'value' => $a['value'],
-                        'description' => $a['description']]);
-                    $mdl->serializeToConfig();
-                    $this->linkNetwork($uuid, ['dhcp_option_uuid' => $node->getAttribute('uuid')]);
-                });
-                break;
-            case 'dhcp.option_set':
-                $this->mutate(function () use ($a, $resolve) {
-                    $mdl = new Dnsmasq();
-                    $node = $mdl->getNodeByReference('dhcp_options.' . $a['uuid']);
-                    if ($node === null) {
-                        throw new \RuntimeException('DHCP option not found');
-                    }
-                    // CalmWall changes only what it made: a link can never point it at another object
-                    if (!Names::isManaged((string)$node->description)) {
-                        throw new \RuntimeException('DHCP option not made by CalmWall');
-                    }
-                    $node->setNodes(array_map($resolve, $a['fields']));
-                    $mdl->serializeToConfig();
                 });
                 break;
             case 'dhcp.option_del':
@@ -1120,12 +1094,10 @@ class Executor
     private function resolveFw(array $fields): array
     {
         $managed = (new CalmWall())->managedArray();
+        $fields = Rules::resolve($fields, fn(string $uuid) => $this->networkField($uuid, 'interface'));
         foreach ($fields as $k => $v) {
-            if (strpos((string)$v, '@net:') === 0) {
-                $fields[$k] = $this->networkField(substr($v, 5), 'interface');
-                if ($fields[$k] === '') {
-                    throw new \RuntimeException("unresolved reference $v");
-                }
+            if (str_contains((string)$v, '@net:')) {
+                throw new \RuntimeException("unresolved reference $v");
             } elseif ($v === '@alias:scanners') {
                 $fields[$k] = $managed['alias:scanners']['ref'] ?? '';
                 if ($fields[$k] === '') {

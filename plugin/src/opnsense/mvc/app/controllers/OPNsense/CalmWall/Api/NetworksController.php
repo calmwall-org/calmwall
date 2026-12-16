@@ -24,6 +24,7 @@ use OPNsense\CalmWall\Engine\Templates;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /**
  * add/set/del change only the desired state (CalmWall model); "apply" runs the engine through
@@ -41,7 +42,7 @@ class NetworksController extends ApiMutableModelControllerBase
     /** what a caller may send: the network's own fields, never a link to an OPNsense object or a state */
     public static function formFields($posted): array
     {
-        return is_array($posted) ? array_intersect_key($posted, array_flip(CalmWall::NETWORK_FIELDS)) : [];
+        return is_array($posted) ? array_intersect_key($posted, array_flip(array_diff(CalmWall::NETWORK_FIELDS, CalmWall::KEPT_FIELDS))) : [];
     }
 
     public function searchAction()
@@ -341,7 +342,8 @@ class NetworksController extends ApiMutableModelControllerBase
             return ['result' => 'failed', 'message' => Text::t('This network is being deleted.')];
         }
         $overlay = [];
-        foreach (CalmWall::LINK_FIELDS as $field) {
+        // setBase takes the posted fields itself: the links and the kept fields are put back as stored
+        foreach (array_merge(CalmWall::LINK_FIELDS, CalmWall::KEPT_FIELDS) as $field) {
             $overlay[$field] = (string)$node->$field;
         }
         $overlay['state'] = 'pending';
@@ -427,7 +429,7 @@ class NetworksController extends ApiMutableModelControllerBase
         }
         $out = trim((string)(new Backend())->configdRun('calmwall end_again', false, 120));
         $result = json_decode($out, true);
-        return is_array($result) ? $result : ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', $out)];
+        return is_array($result) ? $result : ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
     }
 
     /** the backup is taken before the setting is saved, so Undo brings back both */
@@ -577,7 +579,7 @@ class NetworksController extends ApiMutableModelControllerBase
         $out = (new Backend())->configdpRun("calmwall $mode", $args, false, $timeout);
         $result = json_decode(trim((string)$out), true);
         if (!is_array($result)) {
-            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', trim((string)$out))];
+            return ['status' => 'error', 'message' => Text::t('The CalmWall engine did not answer: %s', Secrets::said((string)$out))];
         }
         return $result;
     }

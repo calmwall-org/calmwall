@@ -134,23 +134,24 @@ final class AccessMap
                 }
                 $keys = [];
                 $blocked = false;
+                // the source's "closed" rule and alias block it (Rules::desired)
                 if ($s !== 'lan' && !empty($net['block_to_other'])) {
                     $blocked = true;
-                    $keys[] = "$s:other";
-                }
-                // the rule that really blocks: the source's own, else one per closed target (Rules::desired)
-                if ($t !== 'lan' && !$blocked) {
+                } elseif ($t !== 'lan') {
                     $target = $live[$t];
-                    if ($trusted($s) ? !empty($target['block_from_trusted']) : !empty($target['block_from_other'])) {
-                        $blocked = true;
-                        $keys[] = "$t:protect:$s";
-                    }
+                    $blocked = $trusted($s) ? !empty($target['block_from_trusted']) : !empty($target['block_from_other']);
+                }
+                if ($blocked) {
+                    array_push($keys, "$s:closed", "alias:closed:$s");
                 }
                 $allowedBy = [];
                 $whole = false;
                 foreach ($exceptions as $id => $e) {
                     if ($e['from_network'] === $s && $e['to_network'] === $t) {
                         $keys[] = "exc:$id";
+                        if ($e['service'] === 'all' && $e['from_device'] === '') {
+                            array_push($keys, "$s:access", "alias:access:$s");
+                        }
                         $what = Services::shortName((string)$e['service'], $e);
                         if ((string)$e['to_device'] !== '') {
                             $what = Text::t('%s to %s', $what, $e['to_device']);

@@ -1,5 +1,5 @@
 PLUGIN_NAME=		calmwall
-PLUGIN_VERSION=		0.5.2
+PLUGIN_VERSION=		0.5.3
 PLUGIN_COMMENT=		Simple, safe home network on top of OPNsense
 PLUGIN_MAINTAINER=	hello@calmwall.org
 PLUGIN_WWW=		https://github.com/calmwall-org/calmwall

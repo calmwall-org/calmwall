@@ -19,6 +19,7 @@ final class Changes
      */
     public static function summary(array $before, array $actions, bool $repair = false): array
     {
+        $actions = self::lines($actions);
         $touched = [];
         $loose = [];
         $dns = false;
@@ -64,6 +65,9 @@ final class Changes
             $other = false;
             foreach ($loose as $a) {
                 $step = trim((string)($a['step'] ?? ''));
+                // a shared object (the Force DNS NAT) that only takes in or lets go of a network changed here
+                $a['follows'] = $a['follows'] || (str_starts_with($a['op'], 'fw.nat')
+                    && array_intersect($a['about'] ?? [], array_keys($touched)) !== []);
                 if (str_starts_with((string)($a['key'] ?? ''), 'exc:')) {
                     $exceptions = true;
                 } elseif (!empty($a['quiet']) || (($a['follows'] || $step === '') && $touched !== [])) {
@@ -128,6 +132,7 @@ final class Changes
      */
     public static function eventSteps(array $actions): array
     {
+        $actions = self::lines($actions);
         $networks = [];
         foreach ($actions as $a) {
             if (($a['network'] ?? null) !== null && !str_starts_with((string)$a['op'], 'fw.') && $a['op'] !== 'network.state') {
@@ -153,6 +158,75 @@ final class Changes
             }
         }
         return array_values(array_unique($out));
+    }
+
+    /**
+     * an alias action whose entries change stands for the rule actions of those entries (Planner::entryChanges);
+     * an old rule replaced by one of the same meaning (an alias entry, the shared Force DNS rule) is one line for all
+     */
+    public static function lines(array $actions): array
+    {
+        $flat = [];
+        foreach ($actions as $a) {
+            array_push($flat, ...(!empty($a['entries']) ? $a['entries'] : [$a]));
+        }
+        $dels = [];
+        $olds = [];
+        foreach ($flat as $a) {
+            if (in_array($a['op'], ['fw.rule_del', 'fw.nat_del'], true) && ($a['key'] ?? null) !== null) {
+                $dels[$a['key']] = trim(str_replace(Names::MARKER, '', (string)($a['what'] ?? '')));
+                $olds[$a['key']] = $a['old'] ?? [];
+            }
+        }
+        // only the move from the old rule layout deletes its keys
+        if (preg_grep('/(:protect:|:other$|^[^:]+:dns_rdr$)/', array_keys($dels)) === []) {
+            return $flat;
+        }
+        $moved = [];
+        foreach ($flat as $i => $a) {
+            $key = (string)($a['key'] ?? '');
+            if ($a['op'] === 'fw.rule_add') {
+                // an Offline network's pass to the other networks was its "other" rule
+                $old = preg_replace('/:reach$/', ':other', $key);
+                $what = trim(str_replace(Names::MARKER, '', (string)($a['what'] ?? $a['fields']['description'] ?? '')));
+                $replaces = isset($dels[$old]) && $dels[$old] === $what ? [$old] : [];
+                // an exception rule is the same only from the whole network to exactly this entry
+                $was = $olds[$old] ?? [];
+                if (str_starts_with($key, 'exc:') && !(isset($a['entry']) && ($was['source_net'] ?? '') === 'any'
+                    && in_array($a['entry'], [(string)($was['destination_net'] ?? ''), '__' . ($was['destination_net'] ?? '') . '_network'], true))) {
+                    $replaces = [];
+                }
+            } elseif (in_array($a['op'], ['fw.nat_add', 'fw.nat_set'], true) && $key === 'dns_rdr' && ($a['about'] ?? []) !== []) {
+                $replaces = array_map(fn($u) => "$u:dns_rdr", $a['about']);
+                $replaces = array_diff($replaces, array_keys($dels)) === [] ? $replaces : [];
+            } else {
+                continue;
+            }
+            if ($replaces !== []) {
+                $moved[$i] = $replaces;
+            }
+        }
+        if ($moved === []) {
+            return $flat;
+        }
+        $gone = array_merge(...array_values($moved));
+        $about = [];
+        $out = [];
+        $line = null;
+        foreach ($flat as $i => $a) {
+            if (isset($moved[$i]) || (in_array($a['op'], ['fw.rule_del', 'fw.nat_del'], true) && in_array($a['key'] ?? null, $gone, true))) {
+                array_push($about, ...($a['about'] ?? []));
+                if ($line === null) {
+                    $line = count($out);
+                    $out[] = null;
+                }
+                continue;
+            }
+            $out[] = $a;
+        }
+        $out[$line] = ['op' => 'fw.moved', 'network' => null, 'about' => array_values(array_unique($about)),
+            'step' => Text::t('CalmWall moves its firewall rules to aliases. Who can reach whom stays the same.')];
+        return $out;
     }
 
     public static function stepsLine(array $steps): string

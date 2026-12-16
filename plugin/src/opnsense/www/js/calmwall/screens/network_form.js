@@ -65,12 +65,10 @@ function buildSections(ctx) {
     let suggestSeq = 0;
     let showAll = false;
     let lastErrors = {};
-    const afterChange = [];
 
     const setValue = (name, value) => {
         ctx.form[name] = value;
         touched.add(name);
-        afterChange.forEach((fn) => fn());
         ctx.onChange();
     };
     const text = (name, attrs) => {
@@ -206,7 +204,6 @@ function buildSections(ctx) {
             }
         }
         Object.assign(ctx.form, next);
-        afterChange.forEach((fn) => fn());
         ctx.onChange();
     };
     const tagInput = text('tag', { inputmode: 'numeric', maxlength: '4' });
@@ -236,60 +233,17 @@ function buildSections(ctx) {
             onchange: (e) => {
                 setValue('dhcp_enabled', e.target.checked);
                 dhcpFields.classList.toggle('is-disabled', !e.target.checked);
-                for (const name of ['dhcp_start', 'dhcp_end', 'dns1', 'dns2', 'dns_router', 'dns_custom']) {
+                for (const name of ['dhcp_start', 'dhcp_end']) {
                     inputs[name].disabled = !e.target.checked;
                 }
             },
         });
-    // DNS for devices: named by what it is
-    let dnsMode = ctx.form.dns1 || ctx.form.dns2 ? 'custom' : 'router';
-    const routerText = h('span');
-    const updateRouterText = () => {
-        routerText.textContent = ctx.form.gateway
-            ? t('This router (Unbound DNS, recommended): %s', ctx.form.gateway)
-            : t('This router (Unbound DNS, recommended)');
-    };
-    afterChange.push(updateRouterText);
-    updateRouterText();
-    const customFields = h('div', { class: 'cw-grid-3' },
-        labelled('dns1', t('DNS 1'), text('dns1', { placeholder: t('For example 9.9.9.9') })),
-        labelled('dns2', t('DNS 2'), text('dns2', { placeholder: t('Optional') })));
-    const dnsRadio = (value, label) => {
-        const input = h('input', {
-            type: 'radio', name: `cw-dns-${Math.random().toString(36).slice(2, 7)}`, value, checked: dnsMode === value,
-            onchange: () => {
-                dnsMode = value;
-                customFields.hidden = value !== 'custom';
-                if (value === 'router') {
-                    for (const name of ['dns1', 'dns2']) {
-                        inputs[name].value = '';
-                        ctx.form[name] = '';
-                    }
-                    touched.delete('dns1');
-                    touched.delete('dns2');
-                    ctx.onChange();
-                } else {
-                    inputs.dns1.focus();
-                }
-            },
-        });
-        inputs[`dns_${value}`] = input;
-        return h('label', { class: 'cw-radio' }, input, typeof label === 'string' ? h('span', null, label) : label);
-    };
-    const dnsGroup = h('div', { class: 'cw-radio-group', role: 'radiogroup', 'aria-label': t('DNS server for devices') },
-        dnsRadio('router', routerText), dnsRadio('custom', t('Custom servers')));
-    // one name for both radios of this form
-    const groupName = inputs.dns_router.name;
-    inputs.dns_custom.name = groupName;
-    customFields.hidden = dnsMode !== 'custom';
     dhcpFields.append(
         h('div', { class: 'cw-grid-3' },
             labelled('dhcp_start', t('DHCP: first address'), text('dhcp_start')),
-            labelled('dhcp_end', t('DHCP: last address'), text('dhcp_end'))),
-        h('div', { class: 'cw-dns' }, h('span', { class: 'cw-dns-label' }, t('DNS server for devices')), dnsGroup,
-            customFields));
+            labelled('dhcp_end', t('DHCP: last address'), text('dhcp_end'))));
     dhcpFields.classList.toggle('is-disabled', !ctx.form.dhcp_enabled);
-    for (const name of ['dhcp_start', 'dhcp_end', 'dns1', 'dns2', 'dns_router', 'dns_custom']) {
+    for (const name of ['dhcp_start', 'dhcp_end']) {
         inputs[name].disabled = !ctx.form.dhcp_enabled;
     }
 

@@ -19,7 +19,7 @@ final class RestorePlan
     private const NET_FIELDS = [
         'name' => 'name', 'template' => 'type', 'access_level' => 'access level', 'tag' => 'VLAN tag',
         'subnet' => 'addresses', 'gateway' => 'addresses', 'dhcp_enabled' => 'DHCP', 'dhcp_start' => 'DHCP',
-        'dhcp_end' => 'DHCP', 'dhcp_lease' => 'DHCP', 'dns1' => 'DNS', 'dns2' => 'DNS', 'search_domain' => 'DNS',
+        'dhcp_end' => 'DHCP', 'dhcp_lease' => 'DHCP', 'search_domain' => 'DNS',
         'ipv6_mode' => 'IPv6',
     ];
 

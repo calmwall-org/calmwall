@@ -18,6 +18,7 @@ use OPNsense\CalmWall\Engine\Rules;
 use OPNsense\CalmWall\Engine\States;
 use OPNsense\CalmWall\Engine\Text;
 use OPNsense\Core\Config;
+use OPNsense\CalmWall\Engine\Secrets;
 
 /** entry point of scripts/calmwall/apply.php, root via configd */
 class Engine
@@ -102,7 +103,7 @@ class Engine
                 $backup = $snaps->current() ?? $snaps->create('auto', 'before a change', 'open');
             } catch (\Throwable $e) {
                 return ['status' => 'failed', 'actions' => 0, 'errors' => [],
-                    'message' => Text::t('No backup could be made, so nothing was changed: %s', $e->getMessage())];
+                    'message' => Text::t('No backup could be made, so nothing was changed: %s', Secrets::said($e->getMessage()))];
             }
         }
 
@@ -217,7 +218,7 @@ class Engine
     /** ends the connections the applied changes close, never one to the router */
     private function endConnections(array $actions, array $facts): array
     {
-        return $this->endClosed(States::closed($actions, $facts['fw_rules'] ?? [], $facts['managed'] ?? []), $facts);
+        return $this->endClosed(States::closed($actions, $facts['fw_rules'] ?? [], $facts['managed'] ?? [], $facts['fw_aliases'] ?? []), $facts);
     }
 
     /** "End open connections again", with the router as it is now */
@@ -230,7 +231,8 @@ class Engine
         }
         @unlink(self::NOT_ENDED);
         $cut = $this->endClosed(['labels' => array_values(array_filter((array)($closed['labels'] ?? []), 'is_string')),
-            'lan' => array_values(array_filter((array)($closed['lan'] ?? []), 'is_string'))], Facts::collect());
+            'lan' => array_values(array_filter((array)($closed['lan'] ?? []), 'is_string')),
+            'pairs' => array_values(array_filter((array)($closed['pairs'] ?? []), fn($p) => is_array($p) && count($p) === 2))], Facts::collect());
         return $cut['failed']
             ? ['status' => 'partial', 'cut' => $cut['ended'], 'not_ended' => true, 'message' => States::notEndedLine()]
             : ['status' => 'ok', 'cut' => $cut['ended'], 'message' => Text::t('The open connections were ended.')];
@@ -254,7 +256,8 @@ class Engine
         foreach ($closed['labels'] as $uuid) {
             $kill('label', $uuid);
         }
-        if ($closed['lan'] !== []) {
+        $pairs = array_merge(array_map(fn($to) => [Rules::LAN_GROUP, $to], $closed['lan']), $closed['pairs'] ?? []);
+        if ($pairs !== []) {
             $trunk = (string)((new CalmWall())->settingsArray()['trunk_interface'] ?? '');
             $ranges = function (string $iface) use ($facts, $trunk): array {
                 $if = $facts['interfaces'][$iface === Rules::LAN_GROUP ? $trunk : $iface] ?? [];
@@ -270,17 +273,22 @@ class Engine
             foreach ($facts['interfaces'] as $if) {
                 $router = array_merge($router, array_column($if['ipv4'] ?? [], 0), array_column($if['addr6'] ?? [], 0));
             }
-            $destinations = array_merge(...array_map(fn($to) => match (true) {
+            $destinations = fn(string $to) => match (true) {
                 $to === 'internet' => States::internet(),
+                $to === 'private' => Rules::PRIVATE_NETS,
                 isset($facts['interfaces'][$to]) || $to === Rules::LAN_GROUP => $ranges($to),
                 default => [$to],
-            }, $closed['lan']));
+            };
             exec('/sbin/pfctl -ss 2>/dev/null', $lines, $rc);
             if ($rc !== 0) {
                 $failed = true;
                 syslog(LOG_WARNING, 'calmwall: pfctl could not list the open connections');
             }
-            foreach (States::keys($lines, $ranges(Rules::LAN_GROUP), $destinations, $router) as $key) {
+            $keys = [];
+            foreach ($pairs as [$from, $to]) {
+                $keys = array_merge($keys, States::keys($lines, $ranges((string)$from), $destinations((string)$to), $router));
+            }
+            foreach (array_unique($keys) as $key) {
                 $kill('key', $key);
             }
         }
@@ -291,6 +299,7 @@ class Engine
             RootFile::writePrivate(self::NOT_ENDED, (string)json_encode([
                 'labels' => array_values(array_unique(array_merge((array)($kept['labels'] ?? []), $closed['labels']))),
                 'lan' => array_values(array_unique(array_merge((array)($kept['lan'] ?? []), $closed['lan']))),
+                'pairs' => array_values(array_unique(array_merge((array)($kept['pairs'] ?? []), $closed['pairs'] ?? []), SORT_REGULAR)),
             ]), LOCK_EX);
         }
         return ['ended' => $ended, 'failed' => $failed];

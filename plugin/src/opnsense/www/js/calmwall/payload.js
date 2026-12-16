@@ -12,7 +12,7 @@ const BOOL = (v) => v === true || v === '1' || v === 1;
 export function emptyForm() {
     const form = {
         name: '', template: 'iot', access_level: 'isolated', tag: '', subnet: '', prefix: '24', gateway: '',
-        dhcp_enabled: true, dhcp_start: '', dhcp_end: '', dhcp_lease: '86400', dns1: '', dns2: '',
+        dhcp_enabled: true, dhcp_start: '', dhcp_end: '', dhcp_lease: '86400',
         search_domain: 'lan', ipv6_mode: 'off', dns_own: false, dns_filter: 'balanced', dns_allow: '', dns_block: '',
     };
     for (const toggle of TOGGLES) {
@@ -48,8 +48,6 @@ export function toPayload(form) {
         dhcp_start: form.dhcp_start.trim(),
         dhcp_end: form.dhcp_end.trim(),
         dhcp_lease: String(form.dhcp_lease),
-        dns1: form.dns1.trim(),
-        dns2: form.dns2.trim(),
         search_domain: form.search_domain.trim(),
         ipv6_mode: form.ipv6_mode,
         dns_own: form.dns_own ? '1' : '0',
