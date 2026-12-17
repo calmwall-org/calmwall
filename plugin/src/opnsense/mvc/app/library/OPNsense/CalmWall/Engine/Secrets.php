@@ -15,7 +15,7 @@ final class Secrets
     public const MASK = '***';
 
     /** names whose value is secret: password=…, "api_secret": "…", Token: …, psk … */
-    private const NAMES = 'pass(?:word|wd|phrase)?|secret|api_?secret|api_?key|apikey|key_?secret|token|access_?token|refresh_?token|'
+    private const NAMES = 'pass(?:word|wd|phrase|wordenc)?|bindpw|community|secret|api_?secret|api_?key|apikey|key_?secret|token|access_?token|refresh_?token|'
         . 'auth(?:orization)?|bearer|cookie|session(?:_?id)?|psk|pre_?shared_?key|private_?key|privkey|otp|t?otp_?seed|seed|otp_?uri|repeat|credentials?';
 
     /** by default PHP writes the start of every string argument into traces, API key and secret included */
@@ -40,6 +40,8 @@ final class Secrets
         $n = self::NAMES;
         $text = preg_replace('/(["\']?\b[\w.-]*(?:' . $n . ')\b["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;&}\]]+)/i',
             '$1' . $m, $text);
+        // <password>…</password> in config XML: a short or dotted hash has no shape to find it by
+        $text = preg_replace('#(<([\w.-]*(?:' . $n . '|key))\b[^<>]*>)[^<]*(</\2\s*>)#i', '$1' . $m . '$3', $text);
         // arguments in PHP stack frames: #11 /path(289): Class->fn('abc...', 'def...') -> fn(***)
         $text = preg_replace_callback('/^(#\d+ [^\n]*?\(\d+\): [^\n(]*\()(.*)(\))$/m',
             fn($x) => $x[1] . ($x[2] === '' ? '' : $m) . $x[3], $text);
@@ -63,10 +65,16 @@ final class Secrets
         return count($parts) > 0 && max(array_map('strlen', $parts)) >= 16 && !preg_match('#^[a-z0-9._-]+(/[a-z0-9._-]+)+$#', $s);
     }
 
+    /** what another process said, masked and valid UTF-8 so it never breaks a JSON answer */
+    public static function clean(string $out): string
+    {
+        return self::mask(trim(mb_scrub($out, 'UTF-8')));
+    }
+
     /** what another process said, for an answer: masked and at most 300 characters; all of it, masked, to syslog */
     public static function said(string $out): string
     {
-        $text = self::mask(trim(mb_scrub($out, 'UTF-8')));
+        $text = self::clean($out);
         if ($text !== '') {
             syslog(LOG_ERR, 'calmwall: ' . $text);
         }

@@ -645,6 +645,7 @@ final class UiStrings
             'Off: this network uses the router-wide level and lists. On: its own level and lists; they cost extra memory.' => gettext('Off: this network uses the router-wide level and lists. On: its own level and lists; they cost extra memory.'),
             'Offline' => gettext('Offline'),
             'On' => gettext('On'),
+            'On some network cards blocking can stop all traffic on the port. If the router then no longer answers, turn Active Protection off on its console: option 8, then configctl calmwall ids_off.' => gettext('On some network cards blocking can stop all traffic on the port. If the router then no longer answers, turn Active Protection off on its console: option 8, then configctl calmwall ids_off.'),
             'On: the router page asks for a code from your phone and your password.' => gettext('On: the router page asks for a code from your phone and your password.'),
             'One device…' => gettext('One device…'),
             'One thing you will do yourself' => gettext('One thing you will do yourself'),

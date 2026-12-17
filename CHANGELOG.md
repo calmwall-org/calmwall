@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4
+
+1. Toggling two-step login now keeps your other auth servers (LDAP, RADIUS) intact.
+2. The confirmation window is safer: confirming and auto-rollback can no longer race and both fire; the timer tracks uptime instead of wall-clock time so clock changes can't stretch it; any change where the window can't be saved rolls back right away; and if a restore fails, CalmWall brings the networks back up.
+3. Block now warns that on some NICs blocking can stop traffic on the port, with help text on how to turn it off from the console.
+4. Fixed the confirmation line shown after an upgrade.
+5. Security: CalmWall's router actions are now restricted to admins, more secrets are masked in more places, and `SECURITY.md` now includes a "How CalmWall is built for safety" section plus private vulnerability reporting.
+6. Thanks to luuvasara (https://github.com/luuvasara) for an external code review and a private security report..
+
 ## 0.5.3
 
 1. Firewall rules are now short and identical across all networks — what can reach what is handled by two aliases per network. After updating, Health will ask you to apply the rules once, and your existing access stays the same.

@@ -99,35 +99,38 @@ class Restorer
 
         $planFile = tempnam('/tmp', 'cw-restore-');
         file_put_contents($planFile, json_encode($plan));
+        $inPlace = false;
+        $listed = [];
         try {
             $this->run('pre', $planFile);
             if (!empty($plan['vlans_removed'])) {
                 RootFile::append(self::VLANS_REMOVED, implode("\n", $plan['vlans_removed']) . "\n");
+                $listed = $plan['vlans_removed'];
             }
             $config = Config::getInstance();
             if (!$config->restoreBackup($loaded)) {
                 throw new \RuntimeException('the backup could not be loaded');
             }
+            $inPlace = true;
             $this->log[] = ['step' => 'load', 'result' => 'ok'];
             // read after the load: Off and the switch mark before they write, so none is lost
             $keptIds = $why === 'rollback' ? RestorePlan::marksSince(Window::marks(), (int)$meta['time']) : [];
             $this->keepProtection($keepSettings + $keptIds, $keepNets);
             @unlink(Facts::TODO_FILE); // pending interface edits belonged to the state being left
-            try {
-                $this->run('post', $planFile);
-            } catch (\Throwable $e) {
-                $this->log[] = ['step' => 'post', 'result' => 'failed', 'message' => Secrets::mask($e->getMessage())];
-                exec(self::RELOAD_ALL . ' 2>&1', $out, $rc);
-                $this->log[] = ['step' => 'reload_all', 'result' => $rc === 0 ? 'ok' : 'failed'];
-            }
+            $this->postOrReloadAll($planFile);
             Config::getInstance()->forceReload();
             Executor::resetFieldCaches();
             $protection = (new Engine())->applyProtection($caller);
             $this->log[] = ['step' => 'protection', 'result' => $protection['status']];
         } catch (\Throwable $e) {
+            $message = Text::t('The backup of %s could not be restored: %s', $when, $e->getMessage());
+            if (!$inPlace) {
+                $message = $this->configureAgain($plan, $planFile, $listed)
+                    ? Text::t('The backup of %s could not be restored: %s. The networks were set up again with the current settings.', $when, rtrim($e->getMessage(), '.'))
+                    : Text::t('The backup of %s could not be restored: %s. The networks could not be set up again: restart the router.', $when, rtrim($e->getMessage(), '.'));
+            }
             $this->snaps->update($before['id'], ['status' => 'failed', 'summary' => $summary]);
-            (new Events())->add('config.restore_failed', 'error', 'CalmWall',
-                Text::t('The backup of %s could not be restored: %s', $when, $e->getMessage()), json_encode($this->log));
+            (new Events())->add('config.restore_failed', 'error', 'CalmWall', $message, json_encode($this->log));
             return ['status' => 'failed', 'message' => Secrets::said($e->getMessage()), 'log' => $this->log];
         } finally {
             @unlink($planFile);
@@ -146,7 +149,7 @@ class Restorer
         $idsChanged = RestorePlan::idsChanged($cur['calmwall']['settings'] ?? [], $old['calmwall']['settings'] ?? []);
         (new Events())->add($why === 'undo' ? 'config.undone' : 'snapshot.restored', 'info', 'CalmWall',
             $why === 'undo'
-                ? Text::t('Last change undone: %s.', self::undoText((string)$meta['summary']))
+                ? Text::t('Last change undone: %s.', rtrim(self::undoText((string)$meta['summary']), '.'))
                 : Text::t('The backup of %s was restored.', $when),
             implode("\n", $steps));
         return ['status' => 'ok', 'steps' => $steps, 'summary' => $summary, 'backup' => $before['id'], 'log' => $this->log,
@@ -191,12 +194,36 @@ class Restorer
         }
     }
 
+    /** interfaces reset for a copy that never loaded: set up again from the current config, without a GUI restart */
+    private function configureAgain(array $plan, string $planFile, array $listed): bool
+    {
+        if ($listed !== [] && ($list = RootFile::read(self::VLANS_REMOVED)) !== null) {
+            // the copy's VLANs are still in use; lines OPNsense listed itself stay
+            RootFile::writePrivate(self::VLANS_REMOVED, RestorePlan::withoutLines($list, $listed));
+        }
+        file_put_contents($planFile, json_encode(['configure' => $plan['reset'] ?? []]));
+        return $this->postOrReloadAll($planFile);
+    }
+
+    private function postOrReloadAll(string $planFile): bool
+    {
+        try {
+            $this->run('post', $planFile);
+            return true;
+        } catch (\Throwable $e) {
+            $this->log[] = ['step' => 'post', 'result' => 'failed', 'message' => Secrets::clean($e->getMessage())];
+            exec(self::RELOAD_ALL . ' 2>&1', $out, $rc);
+            $this->log[] = ['step' => 'reload_all', 'result' => $rc === 0 ? 'ok' : 'failed'];
+            return $rc === 0;
+        }
+    }
+
     private function run(string $phase, string $planFile): void
     {
         exec('/usr/local/bin/php ' . escapeshellarg(self::REAPPLY) . ' ' . $phase . ' ' . escapeshellarg($planFile) . ' 2>&1', $out, $rc);
         $result = json_decode((string)end($out), true);
         $this->log[] = ['step' => $phase, 'result' => $rc === 0 && ($result['status'] ?? '') === 'ok' ? 'ok' : 'failed',
-            'done' => $result['done'] ?? [], 'output' => Secrets::mask((string)($result['output'] ?? implode("\n", array_slice($out, -5))))];
+            'done' => $result['done'] ?? [], 'output' => Secrets::clean((string)($result['output'] ?? implode("\n", array_slice($out, -5))))];
         if ($rc !== 0 || ($result['status'] ?? '') !== 'ok') {
             throw new \RuntimeException("re-apply ($phase) failed");
         }

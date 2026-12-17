@@ -142,7 +142,7 @@ async function run(c) {
         actions.replaceChildren(button(t('Reload'), { kind: 'primary', onclick: () => window.location.reload() }));
         return new Promise(() => {});
     }
-    what.textContent = c.summary ? t('Undone: %s.', c.summary) : '';
+    what.textContent = c.summary ? t('Undone: %s.', c.summary.replace(/\.$/, '')) : '';
     text.textContent = t('Your change was undone automatically.');
     // the likely causes, in plain words
     hint.textContent = t('Your browser could not reach the router in time, so the change was undone. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Apply again.');

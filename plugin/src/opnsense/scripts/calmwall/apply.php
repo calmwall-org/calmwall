@@ -19,6 +19,7 @@ require_once('script/load_phalcon.php');
 
 use OPNsense\CalmWall\Adapter\Engine;
 use OPNsense\CalmWall\Adapter\EngineLock;
+use OPNsense\CalmWall\Adapter\Events;
 use OPNsense\CalmWall\Adapter\IdsJobs;
 use OPNsense\CalmWall\Adapter\Login;
 use OPNsense\CalmWall\Adapter\Restorer;
@@ -82,6 +83,13 @@ function withWindow(array $result, ?string $backup, ?string $caller, string $tag
     // the router login changed: the same user confirms after a new login, 5 minutes
     $loginWin = $login !== null && $userTag !== '' ? ['user' => $userTag, 'code' => !empty($login['code'])] : null;
     $opened = Window::open($backup, $caller, $tag, $summary, $loginWin, !empty($result['ids_after']));
+    if ($opened === null) {
+        // without its window the change could never be undone by itself: undo it now
+        $undo = (new Restorer())->restore($backup, $caller, 'rollback', $summary);
+        $message = Pending::notWritten($summary, ($undo['status'] ?? '') === 'ok');
+        (new Events())->add('config.rolled_back', 'error', 'CalmWall', $message);
+        return ['status' => 'failed', 'message' => $message, 'rolled_back' => ($undo['status'] ?? '') === 'ok'];
+    }
     $p = Window::update($opened['id'], function (array $p) use ($result) {
         $p['applied'] = (string)$result['status'];
         $p['ids_force'] = !empty($result['ids_force']);
@@ -251,10 +259,16 @@ try {
         }
         unset($req);
     } elseif ($mode === 'confirm') {
-        $p = Window::load();
         [$id, $who, $tag, $user] = $arg;
-        $answer = Pending::confirm($p, $id, $who, $tag, $user);
-        if ($answer === 'not_pending') {
+        // decided under the window's lock, so the watcher cannot start a rollback in between
+        $answer = 'not_pending';
+        $p = Window::update($id, function (array $p) use (&$answer, $id, $who, $tag, $user) {
+            $answer = Pending::confirm($p, $id, $who, $tag, $user, Pending::left($p, IdsJobs::uptime(), time()));
+            return $answer === 'ok' ? $p + ['confirmed' => time()] : $p;
+        });
+        if ($answer === 'ok' && empty($p['confirmed'])) {
+            $answer = 'wait'; // the confirm could not be saved, so the rollback may still come
+        } elseif ($answer === 'not_pending') {
             $answer = Window::outcome($id) ?? $answer; // a page that polls after the window closed
         }
         if ($answer === 'ok') {
@@ -346,7 +360,7 @@ try {
                 return $p;
             });
         }
-        while (($p = Window::load()) !== null && $p['id'] === $id && time() < (int)$p['deadline']) {
+        while (($p = Window::load()) !== null && $p['id'] === $id && Pending::left($p, IdsJobs::uptime(), time()) > 0) {
             sleep(1);
         }
         if ($p !== null && $p['id'] === $id) {
@@ -362,7 +376,8 @@ try {
     } elseif ($mode === 'watch_check' || $mode === 'boot') {
         $p = Window::load();
         $result = ['status' => 'ok', 'rolled_back' => false];
-        if (Pending::due($p, time(), $mode === 'boot', $mode === 'boot' ? false : Window::watcherAlive())) {
+        $left = $p === null ? 0.0 : Pending::left($p, IdsJobs::uptime(), time());
+        if (Pending::due($p, $left, $mode === 'boot', $mode === 'boot' ? false : Window::watcherAlive())) {
             // cron: never queue behind the lock, the next minute tries again
             $lock = lockOrBusy($mode === 'boot');
             if ($lock === null) {
@@ -370,8 +385,7 @@ try {
                 exit(0);
             }
             if (($p = Window::load()) !== null) {
-                Window::rollback($p, $mode === 'boot' ? 'boot' : 'cron');
-                $result['rolled_back'] = true;
+                $result['rolled_back'] = empty(Window::rollback($p, $mode === 'boot' ? 'boot' : 'cron')['skipped']);
             }
             if ($lock !== null) {
                 flock($lock, LOCK_UN);

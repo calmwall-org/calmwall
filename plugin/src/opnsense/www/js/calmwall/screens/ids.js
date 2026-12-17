@@ -113,7 +113,8 @@ export async function idsCard() {
             `${l.line} ${t('About %s of memory.', l.memory)}`, l.problem, (v) => { form.level = Number(v); draw(); preview(); }));
         const modes = [
             choice('cw-ids-mode', 'block', form.mode === 'block', false, t('Block threats'),
-                t('Stops attacks and infected devices. Checks every packet; needs a stronger router.'), null, (v) => { form.mode = v; draw(); preview(); }),
+                `${t('Stops attacks and infected devices. Checks every packet; needs a stronger router.')} ${t('On some network cards blocking can stop all traffic on the port. If the router then no longer answers, turn Active Protection off on its console: option 8, then configctl calmwall ids_off.')}`,
+                null, (v) => { form.mode = v; draw(); preview(); }),
             choice('cw-ids-mode', 'alert', form.mode === 'alert', false, t('Only warn me'),
                 t('Nothing is blocked, you only get a warning. Lighter on the router.'), null, (v) => { form.mode = v; draw(); preview(); }),
         ];

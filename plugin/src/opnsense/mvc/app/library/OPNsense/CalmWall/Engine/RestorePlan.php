@@ -28,6 +28,19 @@ final class RestorePlan
     public const KEEP_NETWORK = ['paused', 'paused_since'];
 
     /** a rollback keeps Active Protection's Off and warnings-only marks made since its backup: not part of the change */
+    /** OPNsense's list of VLAN devices to remove, without the lines one restore added (once each) */
+    public static function withoutLines(string $list, array $lines): string
+    {
+        $kept = array_values(array_filter(explode("\n", $list), fn($l) => $l !== ''));
+        foreach ($lines as $line) {
+            $i = array_search((string)$line, $kept, true);
+            if ($i !== false) {
+                array_splice($kept, $i, 1);
+            }
+        }
+        return $kept === [] ? '' : implode("\n", $kept) . "\n";
+    }
+
     public static function marksSince(array $marks, int $since): array
     {
         $out = [];

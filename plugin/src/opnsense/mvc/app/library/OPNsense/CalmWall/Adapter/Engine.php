@@ -142,10 +142,11 @@ class Engine
         }
 
         if ($backup !== null) {
-            $summary = Changes::text(Changes::summary($before, $first['actions'], $repair));
+            $items = Changes::summary($before, $first['actions'], $repair);
             if (!empty($first['lan_move'])) {
-                $summary = trim($summary . ($summary !== '' ? ', ' : '') . Text::t('Home moves to %s', $first['lan_move']['to']));
+                $items[] = Text::t('Home moves to %s', $first['lan_move']['to']);
             }
+            $summary = Changes::text($items);
             $snaps->update($backup['id'], ['status' => empty($failed) ? 'done' : 'failed', 'summary' => $summary,
                 'caller' => $callerIp]);
             $snaps->prune();

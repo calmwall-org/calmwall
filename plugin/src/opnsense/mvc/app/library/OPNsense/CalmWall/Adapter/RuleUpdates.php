@@ -21,6 +21,9 @@ class RuleUpdates
     /** the last runs of CalmWall's job: {"ok": time, "tried": time, "error": text, "on": since when Suricata runs} */
     public const LAST = '/conf/calmwall/ids-rules.json';
     private const RULES = '/usr/local/etc/suricata/opnsense.rules';
+    // the nightly job runs as nobody, so any local user can start it: at most one download in this time
+    private const GAP = 12 * 3600;
+    private const LOCK = '/var/run/calmwall-rules.lock';
 
     public static function seed(): int
     {
@@ -51,9 +54,27 @@ class RuleUpdates
     /** skipped while CalmWall changes or updates something: the next night tries again */
     public static function update(bool $busy): array
     {
-        if ($busy) {
+        $lock = $busy ? false : @fopen(self::LOCK, 'c');
+        // a call while a download runs, or within the gap, is skipped; the try is written before the download
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
             return ['status' => 'ok', 'skipped' => true];
         }
+        try {
+            $last = self::last();
+            $since = time() - (int)($last['tried'] ?? 0);
+            if ($since >= 0 && $since < self::GAP) {
+                return ['status' => 'ok', 'skipped' => true];
+            }
+            RootFile::writePrivate(self::LAST, (string)json_encode(['tried' => time()] + $last), LOCK_EX);
+            return self::download();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private static function download(): array
+    {
         $answer = (string)(new Backend())->configdRun('ids update', false, 1800);
         $problem = Configd::problem('ids update', $answer);
         self::record($problem);

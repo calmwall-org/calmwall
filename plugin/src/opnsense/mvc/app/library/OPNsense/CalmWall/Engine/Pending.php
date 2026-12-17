@@ -21,11 +21,19 @@ final class Pending
     /** the cron backstop acts when the watcher is gone and the deadline passed by this much */
     public const GRACE = 20;
     /** $login ['user' => hash]: the router login changed, so only a new login of that user confirms */
-    public static function open(string $id, string $backup, ?string $caller, string $tag, string $summary, int $now, ?array $login = null): array
+    public static function open(string $id, string $backup, ?string $caller, string $tag, string $summary, int $now, float $up, ?array $login = null): array
     {
         return ['id' => $id, 'backup' => $backup, 'caller' => $caller, 'tag' => $tag, 'summary' => $summary,
-            'opened' => $now, 'deadline' => $now + self::length($login), 'watcher' => null,
-            'dropped' => null, 'login' => $login];
+            'opened' => $now, 'deadline' => $now + self::length($login), 'up_deadline' => $up + self::length($login),
+            'watcher' => null, 'dropped' => null, 'login' => $login];
+    }
+
+    /** seconds left, counted on uptime so a clock step neither ends nor stretches the window */
+    public static function left(array $pending, float $up, int $now): float
+    {
+        // uptime below the opening's means a restart in between: only the wall clock still counts
+        $sameBoot = isset($pending['up_deadline']) && $up >= (float)$pending['up_deadline'] - self::length($pending['login'] ?? null);
+        return $sameBoot ? (float)$pending['up_deadline'] - $up : (float)((int)$pending['deadline'] - $now);
     }
 
     public static function length(?array $login): int
@@ -41,12 +49,13 @@ final class Pending
             && hash_equals((string)($login['user'] ?? ''), $userTag) && !hash_equals((string)$pending['tag'], $tag);
     }
 
-    public static function confirm(?array $pending, string $id, ?string $caller, string $tag, string $userTag = ''): string
+    /** $left: seconds of the window left; a confirm after the deadline waits for the rollback */
+    public static function confirm(?array $pending, string $id, ?string $caller, string $tag, string $userTag = '', float $left = 1.0): string
     {
         if ($pending === null || !hash_equals((string)$pending['id'], $id)) {
             return 'not_pending';
         }
-        if (!empty($pending['rolling_back'])) {
+        if (!empty($pending['rolling_back']) || $left <= 0) {
             return 'wait'; // the old state is coming back: the old address answers again, but proves nothing
         }
         if (!empty($pending['login'])) {
@@ -73,8 +82,16 @@ final class Pending
             intdiv(self::length($pending['login'] ?? null), 60));
     }
 
+    /** the window could not be written, so the change was undone at once instead of waiting */
+    public static function notWritten(string $summary, bool $undone): string
+    {
+        return $undone
+            ? Text::t('Undone at once: %s. The router could not save its confirm window, so the change could not wait for your confirm. Check that the router has free disk space, then try again.', $summary)
+            : Text::t('Not confirmed and not undone: %s. The router could not save its confirm window, and putting back the backup failed too. Restore the last backup on the Backups page.', $summary);
+    }
+
     /** may the backstop roll back now? */
-    public static function due(?array $pending, int $now, bool $atBoot, bool $watcherAlive): bool
+    public static function due(?array $pending, float $left, bool $atBoot, bool $watcherAlive): bool
     {
         if ($pending === null) {
             return false;
@@ -82,7 +99,13 @@ final class Pending
         if ($atBoot) {
             return true; // not confirmed before the reboot; the clock may be wrong until NTP syncs
         }
-        return !$watcherAlive && $now > (int)$pending['deadline'] + self::GRACE;
+        return !$watcherAlive && $left < -self::GRACE;
+    }
+
+    /** under the window's lock: a confirmed window is never rolled back, one rolling back is never confirmed */
+    public static function markRollback(array $pending, int $now): array
+    {
+        return empty($pending['confirmed']) ? $pending + ['rolling_back' => $now] : $pending;
     }
 
     /** what a reloaded page of the same caller needs to keep checking; others only see that one runs */

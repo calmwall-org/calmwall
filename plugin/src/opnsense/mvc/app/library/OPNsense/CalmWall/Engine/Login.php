@@ -170,10 +170,26 @@ final class Login
         return $errors;
     }
 
-    /** authmode after the switch: only the code server, never Local Database next to it */
-    public static function authmodeOn(): string
+    /** the code server takes Local Database's place, never next to it; other servers stay */
+    public static function authmodeOn(string $current): string
     {
-        return self::SERVER;
+        return self::swap($current, self::LOCAL, self::SERVER);
+    }
+
+    /** the code server gives its place back to Local Database; other servers stay */
+    public static function authmodeOff(string $current): string
+    {
+        return self::swap($current, self::SERVER, self::LOCAL);
+    }
+
+    private static function swap(string $current, string $from, string $to): string
+    {
+        $modes = array_values(array_filter(array_map('trim', explode(',', $current)), fn($m) => $m !== ''));
+        $modes = $modes === [] ? [self::LOCAL] : $modes;
+        $at = array_search($from, $modes, true);
+        $modes = array_values(array_filter($modes, fn($m) => $m !== $from && $m !== $to));
+        array_splice($modes, $at === false ? count($modes) : min((int)$at, count($modes)), 0, [$to]);
+        return implode(',', $modes);
     }
 
     /**

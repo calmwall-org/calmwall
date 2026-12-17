@@ -28,10 +28,10 @@ class Window
         return is_array($p) && isset($p['id'], $p['backup']) ? $p : null;
     }
 
-    public static function save(array $p): void
+    public static function save(array $p): bool
     {
-        RootFile::writePrivate(self::FILE . '.tmp', (string)json_encode($p), LOCK_EX); // never readable, not even briefly
-        rename(self::FILE . '.tmp', self::FILE);
+        // never readable, not even briefly
+        return RootFile::writePrivate(self::FILE . '.tmp', (string)json_encode($p), LOCK_EX) && @rename(self::FILE . '.tmp', self::FILE);
     }
 
     /** written before the setting, so a rollback keeps Off and watchdog switches made after its backup */
@@ -60,9 +60,8 @@ class Window
             if ($p === null || ($id !== null && $p['id'] !== $id)) {
                 return null;
             }
-            $p = $change($p);
-            self::save($p);
-            return $p;
+            $new = $change($p);
+            return self::save($new) ? $new : $p; // not saved: not decided, the window stays as it was
         });
     }
 
@@ -109,12 +108,15 @@ class Window
         return is_array($last) && hash_equals((string)($last['id'] ?? ''), $id) ? (string)$last['outcome'] : null;
     }
 
-    /** $idsAfter: Suricata's part of the change runs once it is confirmed (IdsJobs "follow") */
-    public static function open(string $backup, ?string $caller, string $tag, string $summary, ?array $login = null, bool $idsAfter = false): array
+    /** $idsAfter: Suricata's part of the change runs once it is confirmed (IdsJobs "follow"); null when not written */
+    public static function open(string $backup, ?string $caller, string $tag, string $summary, ?array $login = null, bool $idsAfter = false): ?array
     {
-        $p = Pending::open(bin2hex(random_bytes(16)), $backup, $caller, $tag, $summary, time(), $login);
+        $p = Pending::open(bin2hex(random_bytes(16)), $backup, $caller, $tag, $summary, time(), IdsJobs::uptime(), $login);
         $p['ids_after'] = $idsAfter;
-        self::save($p);
+        if (!self::save($p)) {
+            @unlink(self::FILE . '.tmp');
+            return null;
+        }
         exec('/usr/sbin/daemon -f -p ' . escapeshellarg(self::PIDFILE) . ' /usr/local/bin/php ' . escapeshellarg(self::APPLY)
             . ' watch ' . escapeshellarg($p['id']));
         return $p;
@@ -177,10 +179,14 @@ class Window
     public static function rollback(array $p, string $why): array
     {
         // no confirm counts from here: a page polling the restored old address must not keep the change
-        $p = self::update((string)$p['id'], function (array $q) {
-            $q['rolling_back'] = time();
-            return $q;
-        }) ?? $p;
+        $p = self::update((string)$p['id'], fn(array $q) => Pending::markRollback($q, time()));
+        if ($p === null) {
+            return ['status' => 'ok', 'skipped' => 'closed'];
+        }
+        if (!empty($p['confirmed'])) {
+            self::close($p, 'confirmed'); // confirmed just before: the confirm closes it, unless it was cut off
+            return ['status' => 'ok', 'skipped' => 'confirmed'];
+        }
         $r = (new Restorer())->restore((string)$p['backup'], $p['caller'] ?? null, 'rollback', (string)$p['summary']);
         WizardLease::afterRollback();
         if (!empty($p['setup'])) {

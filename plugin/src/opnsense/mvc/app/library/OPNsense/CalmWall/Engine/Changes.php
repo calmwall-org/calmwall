@@ -45,6 +45,8 @@ final class Changes
             }
             $touched[$uuid][] = $a['op'];
         }
+        // the new layout's aliases and rules have no line of their own: the move line covers them, never a delete
+        $moving = in_array('fw.moved', array_column($actions, 'op'), true);
         $out = [];
         foreach ($touched as $uuid => $ops) {
             $net = $before[$uuid];
@@ -70,7 +72,8 @@ final class Changes
                     && array_intersect($a['about'] ?? [], array_keys($touched)) !== []);
                 if (str_starts_with((string)($a['key'] ?? ''), 'exc:')) {
                     $exceptions = true;
-                } elseif (!empty($a['quiet']) || (($a['follows'] || $step === '') && $touched !== [])) {
+                } elseif (!empty($a['quiet']) || (($a['follows'] || $step === '') && $touched !== [])
+                    || ($moving && $step === '' && in_array($a['op'], ['fw.alias_add', 'fw.rule_add'], true))) {
                     continue; // CalmWall's own bookkeeping, or what follows a network changed here (its rules, aliases)
                 } elseif ($step !== '') {
                     $steps[$step] = true;
@@ -231,10 +234,10 @@ final class Changes
 
     public static function stepsLine(array $steps): string
     {
-        $shown = array_slice($steps, 0, 3);
+        $shown = rtrim(self::join(array_slice($steps, 0, 3), '; '), '.');
         return count($steps) > 3
-            ? Text::t('Applied: %s, and %d more.', implode('; ', $shown), count($steps) - 3)
-            : Text::t('Applied: %s.', implode('; ', $shown));
+            ? Text::t('Applied: %s, and %d more.', $shown, count($steps) - 3)
+            : Text::t('Applied: %s.', $shown);
     }
 
     public static function text(array $summary): string
@@ -242,7 +245,21 @@ final class Changes
         if (empty($summary)) {
             return Text::t('CalmWall settings');
         }
-        $s = implode(', ', $summary);
+        return self::upper(self::join($summary, ', '));
+    }
+
+    /** an item that is a whole sentence ends with a full stop: the next one starts a new sentence */
+    private static function join(array $items, string $sep): string
+    {
+        $s = '';
+        foreach (array_values($items) as $i => $item) {
+            $s .= $i === 0 ? $item : (str_ends_with($s, '.') ? ' ' . self::upper($item) : $sep . $item);
+        }
+        return $s;
+    }
+
+    private static function upper(string $s): string
+    {
         return mb_strtoupper(mb_substr($s, 0, 1)) . mb_substr($s, 1);
     }
 }

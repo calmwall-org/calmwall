@@ -179,9 +179,9 @@ class Login
                     $s->addChild('graceperiod', '');
                     $s->addChild('passwordFirst', '');
                 }
-                $sys->webgui->authmode = Rules::authmodeOn();
+                $sys->webgui->authmode = Rules::authmodeOn((string)($sys->webgui->authmode ?? ''));
             } elseif (($req['two_step'] ?? null) === 'off') {
-                $sys->webgui->authmode = Rules::LOCAL;
+                $sys->webgui->authmode = Rules::authmodeOff((string)($sys->webgui->authmode ?? ''));
             }
             if (($req['session'] ?? null) !== null) {
                 $sys->webgui->session_timeout = (string)(int)$req['session'];
