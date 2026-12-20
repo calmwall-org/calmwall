@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.5
+
+1. Setup now starts Active Protection in **Only warn me** mode—it logs threats without blocking until you turn blocking on from the Protection page.
+2. Enabling blocking now opens a dialog first with what it needs and a warning that some NICs can drop traffic on the port; you have to tick "I have read this" to confirm. The simple Protection card no longer flips into blocking on its own.
+3. If auto-rollback fails, CalmWall now shows "Not undone" and points you to Backups instead of claiming it was undone.
+4. In **Only warn me** mode, Overview counts threats as seen rather than blocked, and the weekly chart uses the same label.
+5. The Firewall page now has a single summary line for rules and aliases created outside CalmWall, which CalmWall leaves alone.
+6. If Intrusion Detection is already enabled in OPNsense, CalmWall drops into **View only** mode and explains why.
+7. Removing CalmWall now spells out what stays behind for Active Protection: blocking, warnings only, or nothing.
+8. User guides are updated to match.
+9. Domain checks now parse OPNsense 26.7.11+ responses properly (previously reporting blocked domains as "Not blocked"), and fall back to a clear error if the response can't be read.
+10. Changes to the DNS filter (new level, Always block, Always allow) take effect right away, and a new level or Always allow no longer leaves the filter nearly empty for up to a minute during the switch..
+
+Known issue: When you block or unblock a domain, a device or browser that used it recently can hold on to the old answer for a few minutes (up to an hour after unblocking). The router applies the change right away, and we're working on this for the next release.
+
 ## 0.5.4
 
 1. Toggling two-step login now keeps your other auth servers (LDAP, RADIUS) intact.

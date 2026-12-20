@@ -6,7 +6,7 @@ import { h, debounce, word } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';
 import { beforeAction, trackUnsaved } from 'cw/unsaved.js';
 import { followQueued, runJob } from 'cw/ids_progress.js';
-import { countChanges } from 'cw/payload.js';
+import { countChanges, startsBlocking } from 'cw/payload.js';
 import { api } from 'cw/api.js';
 import { button, card, confirmDialog, formatTime, toggleRow } from 'cw/ui.js';
 import { flash, refresh } from 'cw/flash.js';
@@ -62,6 +62,7 @@ export async function idsCard() {
     // last in the bar's order: the threat lists and DNS of the page apply first
     const tracker = trackUnsaved({ count: () => countChanges(form, saved, fields, []), panel, order: 9, discard: () => refresh(),
         ready: () => checked,
+        ask: () => (startsBlocking(saved, form) ? askBlock(form.level) : true),
         apply: (earlier) => runJob('ids/apply', { ids: { ...form, enabled: form.enabled ? '1' : '0' } }, earlier > 0) });
     const preview = debounce(async () => {
         checked = false;
@@ -94,9 +95,21 @@ export async function idsCard() {
         await refresh();
     }
 
+    /** some network cards stop a port in blocking mode, so it is confirmed first */
+    function askBlock(level) {
+        const memory = saved.levels.find((l) => l.level === level)?.memory || '';
+        const tick = h('input', { type: 'checkbox', class: 'cw-block-tick' });
+        return confirmDialog(t('Turn on blocking?'), h('div', { class: 'cw-block-ask' },
+            h('p', null, t('Blocking checks every packet. Level %d needs about %s of memory and a fast CPU; this router has %s.', level, memory, saved.ram)),
+            h('p', null, saved.recommend.line),
+            h('p', null, t('On some network cards blocking can stop all traffic on the port. If the router then no longer answers, turn Active Protection off on its console: option 8, then configctl calmwall ids_off.')),
+            h('label', { class: 'cw-setup-tick' }, tick, h('span', null, t('I have read this')))),
+        t('Turn on blocking'), 'primary', { gate: (enable) => tick.addEventListener('change', () => enable(tick.checked)) });
+    }
+
     /** a one-step change of Active Protection as a job, with its window */
-    async function oneStep(path, data) {
-        if (!(await beforeAction())) {
+    async function oneStep(path, data, ask = null) {
+        if (!(await beforeAction()) || (ask && !(await ask()))) {
             return false;
         }
         const r = await runJob(path, data);
@@ -139,7 +152,7 @@ export async function idsCard() {
         body.replaceChildren(...[
             statusLine(saved.status, saved.fallback ? button(t('Try blocking again'), { kind: 'primary', onclick: async (e) => {
                     e.target.disabled = true;
-                    e.target.disabled = await oneStep('ids/try_block', {});
+                    e.target.disabled = await oneStep('ids/try_block', {}, () => askBlock(saved.level));
                 } }) : null),
             onOff,
             h('p', { class: 'cw-muted cw-small' }, saved.recommend.line),

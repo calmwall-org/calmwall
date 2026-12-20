@@ -36,9 +36,9 @@ class LeaveController extends ApiControllerBase
         $traps = Leave::traps($s, $mdl->networksArray());
         // View only: CalmWall made nothing here, so there is only "keep my network", without options
         $advanced = $s['ui_mode'] !== 'simple' && !CalmWall::viewOnly();
-        return ['status' => 'ok', 'blockers' => self::blockers(), 'traps' => ['stop' => $traps['stop'], 'paused' => array_values($traps['paused'])],
+        return Leave::previewStays($traps, $s) + ['status' => 'ok', 'blockers' => self::blockers(), 'traps' => ['stop' => $traps['stop'], 'paused' => array_values($traps['paused'])],
             'ids_on' => !empty($s['ids_enabled']), 'ids_blocking' => !empty($s['ids_enabled']) && $s['ids_mode'] === 'block',
-            'stays' => Leave::stays($traps, false, !empty($s['ids_enabled'])), 'advanced' => $advanced,
+            'advanced' => $advanced,
             'everything' => $advanced ? self::plan((string)$this->request->get('lift') === '1') : null];
     }
 
@@ -90,7 +90,7 @@ class LeaveController extends ApiControllerBase
             (new Events())->add('calmwall.leaving', 'warning', 'CalmWall', Text::t('Removing CalmWall and everything it made.'));
             // a stop that is still on stays in OPNsense as a rule, so the last screen says so
             return ['status' => 'ok', 'next' => 'apply',
-                'stays' => array_slice(Leave::stays(['stop' => !empty($s['emergency_stop']), 'paused' => []], $lift, false), 1)];
+                'stays' => array_slice(Leave::stays(['stop' => !empty($s['emergency_stop']), 'paused' => []], $lift, ''), 1)];
         }
         if ($mode !== 'keep') {
             return ['status' => 'failed'];
@@ -123,7 +123,7 @@ class LeaveController extends ApiControllerBase
         }
         self::ran('keep', false);
         (new Events())->add('calmwall.leaving', 'warning', 'CalmWall', Text::t('Removing CalmWall; the network stays as it is.'));
-        return ['status' => 'ok', 'next' => 'remove', 'stays' => Leave::stays($traps, $lift, !empty($s['ids_enabled']))];
+        return ['status' => 'ok', 'next' => 'remove', 'stays' => Leave::stays($traps, $lift, $warnOnly ? 'alert' : Leave::idsMode($s))];
     }
 
     public function removeAction()

@@ -531,7 +531,8 @@ export async function render(el) {
                         h('p', null, ({ basic: t('Minimal: the most important checks, for a less powerful router.'),
                             recommended: t('Balanced: good protection for most homes, without slowing your internet.'),
                             maximum: t('Maximum: every check. Needs a strong router and can slow fast connections.') })[a.ids]),
-                        a.ids === facts.recommend.ids ? h('p', { class: 'cw-ok-line' }, icon('check'), facts.recommend.line) : null]
+                        a.ids === facts.recommend.ids ? h('p', { class: 'cw-ok-line' }, icon('check'), facts.recommend.line) : null,
+                        h('p', { class: 'cw-setup-ids-mode' }, t('Active Protection starts with Only warn me: it shows threats and blocks nothing. You can turn on blocking later on the Protection page.'))]
                         : h('p', { class: 'cw-toggle-warning' }, icon('warn'), t('Active Protection stays off. You can turn it on any time on the Protection page.'))),
                 idsOn ? h('button', { type: 'button', class: 'cw-link-button', onclick: () => { a.ids = 'off'; go(step); } }, t('I understand the risk — keep Active Protection off')) : null,
                 h('label', { class: 'cw-setup-tick' }, h('input', { type: 'checkbox', checked: a.gateway_monitor, onchange: (e) => { a.gateway_monitor = e.target.checked; store({ step, answers: a }); } }),

@@ -20,11 +20,13 @@ The first line shows its state, for example "Active Protection is working · che
 - **What happens with a threat**: **Block threats** or **Only warn me**.
 - **Where to check**: **Home networks (recommended)** or **Internet connection only**.
 
+The setup wizard starts Active Protection with **Only warn me**. Turning on **Block threats** asks first: a window shows what blocking needs and warns about network cards, and **Turn on blocking** works only after you tick **I have read this**.
+
 **Block threats on some network cards.** Blocking puts the network port through Active Protection. On
 some network cards this can stop all traffic on that port. If the router no longer answers after you
 turned on **Block threats**, use the router's console: choose option **8 (Shell)** and run
 `configctl calmwall ids_off`. This turns Active Protection off. Then turn it on again with **Only warn
-me**. A safer way to turn on blocking comes in a later version.
+me**.
 
 | Level | Name |
 |---|---|

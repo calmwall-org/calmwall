@@ -341,9 +341,13 @@ class DnsController extends ApiControllerBase
         }
         $match = null;
         if ($t['net']['dns_filter'] !== 'off' && filter_var($t['src'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            $match = json_decode(trim((string)(new Backend())->configdpRun('unbound domain test', [$domain, $t['src']])), true);
+            $raw = json_decode(trim((string)(new Backend())->configdpRun('unbound domain test', [$domain, $t['src']])), true);
+            $match = Filters::matchFor($domain, $raw);
         }
-        $answer = Filters::checkAnswer($domain, $t['net'], is_array($match) ? $match : null);
+        $answer = Filters::checkAnswer($domain, $t['net'], $match);
+        if ($answer === null) {
+            return ['status' => 'failed'];
+        }
         $answer['allow_where'] = $t['list'] === 'router'
             ? Text::t('Always allow %s in the router-wide settings (every network that uses them)', $domain)
             : Text::t('Always allow %s in %s', $domain, $t['net']['name']);

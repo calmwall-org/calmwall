@@ -86,7 +86,7 @@ class Window
         @unlink(self::FILE);
     }
 
-    /** $outcome: confirmed | rolled_back */
+    /** $outcome: confirmed | rolled_back | rollback_failed */
     public static function close(array $p, string $outcome): void
     {
         // applied: ok, partial (not every open connection ended) or failed (the change worked only partly)
@@ -188,15 +188,18 @@ class Window
             return ['status' => 'ok', 'skipped' => 'confirmed'];
         }
         $r = (new Restorer())->restore((string)$p['backup'], $p['caller'] ?? null, 'rollback', (string)$p['summary']);
+        $end = Pending::afterRestore($p, $why, $r);
         WizardLease::afterRollback();
-        if (!empty($p['setup'])) {
+        // after a failed restore the setup was not put back, so the wizard must not say it was
+        if ($end['outcome'] === 'rolled_back' && !empty($p['setup'])) {
             SetupLast::putBack();
         }
-        self::close($p, 'rolled_back'); // last: the window is closed only once everything is back
+        // closed either way: the watcher, cron and boot must never retry a failed restore
+        self::close($p, $end['outcome']);
         if (!empty($r['ids_after'])) {
             IdsJobs::start('', 'follow', [], true);
         }
-        (new Events())->add('config.rolled_back', 'warning', 'CalmWall', Pending::rollbackText($p, $why),
+        (new Events())->add($end['event'], $end['level'], 'CalmWall', $end['text'],
             json_encode(['result' => $r['status'] ?? '', 'steps' => $r['steps'] ?? []]));
         return $r;
     }

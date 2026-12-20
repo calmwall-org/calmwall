@@ -546,7 +546,9 @@ final class Planner
         $late = self::lateDeletes($dels, $networks, $facts);
         // the NAT rules go first: they name the aliases
         $first = array_merge($early, $dels['nat'], $dels['rule'], $dels['alias'], $dels['group'], $dels['host'], $dels['dot'],
-            $dels['dnsbl'], $dels['setting']);
+            $dels['setting']);
+        // a replaced filter policy goes in the same build as its successor, so the lists never run near empty
+        $last = array_merge($dels['dnsbl'], $last);
         if (!empty(array_filter($first, fn($a) => in_array(explode('_', $a['op'])[0], ['fw.rule', 'fw.alias', 'fw.group', 'fw.nat'], true)))) {
             $first[] = ['op' => 'fw.apply', 'network' => null];
         }
@@ -555,9 +557,6 @@ final class Planner
         }
         if (!empty($dels['dot'])) {
             $first[] = ['op' => 'dns.apply', 'network' => null];
-        }
-        if (!empty($dels['dnsbl'])) {
-            $first[] = ['op' => 'dns.dnsbl_apply', 'network' => null];
         }
         // order of the last block: group, aliases, rules, then one filter reload
         usort($last, fn($a, $b) => self::fwOrder($a['op']) <=> self::fwOrder($b['op']));

@@ -30,8 +30,7 @@ stop stays as an OPNsense firewall rule. To lift it later, remove the rules name
 
 ### Active Protection
 
-"Keep my network" keeps Active Protection blocking. CalmWall's watchdog goes away; OPNsense's own
-protection keeps running. In Advanced mode you can switch it to warn only while removing.
+"Keep my network" leaves Active Protection running as OPNsense's Intrusion Detection, in the mode it has now (blocking or only warning), with CalmWall's rules and settings. CalmWall's watchdog goes away: if blocking stops traffic, nothing switches it back by itself. In Advanced mode you can switch it to warn only while removing.
 
 ## From the console (when the page does not open)
 

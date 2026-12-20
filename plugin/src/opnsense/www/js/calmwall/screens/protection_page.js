@@ -13,6 +13,7 @@ import { toast } from 'cw/toast.js';
 import { instant } from 'cw/instant.js';
 import { followQueued, runJob } from 'cw/ids_progress.js';
 import { refresh } from 'cw/flash.js';
+import { simpleIds } from 'cw/payload.js';
 import { hourAxis, lineChart } from 'cw/charts.js';
 
 /** CPU and memory of the last 24 hours (OPNsense's own RRD) */
@@ -54,7 +55,7 @@ function scanCard(rows) {
 
 /**
  * Simple mode: two switches that apply at once, the same settings as the Advanced cards (the
- * router-wide DNS filter level and Active Protection in Block mode on the home side)
+ * router-wide DNS filter level and Active Protection in its saved mode and place)
  */
 async function simpleCard() {
     const [dns, ids] = await Promise.all([api('dns/get'), api('ids/get')]);
@@ -85,7 +86,7 @@ async function simpleCard() {
         if (v !== 'off') {
             // a job on the router; its window shows the result
             const lv = ({ basic: 1, recommended: 3, maximum: 5 })[v];
-            const r = await runJob('ids/apply', { ids: { enabled: '1', level: lv, mode: 'block', where: 'home' } });
+            const r = await runJob('ids/apply', { ids: { enabled: '1', level: lv, ...simpleIds(s) } });
             if (!r.ok) {
                 toast(r.message, { kind: 'error' });
                 refresh();

@@ -175,7 +175,7 @@ class Facts
             + ($on('/*/OPNsense/tailscale/settings/enabled') ? 1 : 0);
         $aliases = [];
         foreach ($cfg->xpath('/*/OPNsense/Firewall/Alias/aliases/alias') ?: [] as $a) {
-            if (!Names::isManaged((string)$a->description) && !str_starts_with((string)$a->name, '__')) {
+            if (Names::handMadeAlias((string)$a->name, (string)$a->description)) {
                 $aliases[] = (string)$a->name;
             }
         }

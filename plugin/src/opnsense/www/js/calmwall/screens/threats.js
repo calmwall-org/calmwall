@@ -1,8 +1,5 @@
 /*
- * threat lists: a card on the Protection page; one switch per list
- * with what it blocks, its size and last check, the source page and the credit line; a switch
- * applies at once, with a toast and Undo (it cannot cut access to the router). "Update lists now"
- * downloads them again; Simple mode shows only that button with one line
+ * threat lists: a card on the Protection page; Simple mode shows the last check and "Update lists now"
  */
 import { h } from 'cw/dom.js';
 import { t } from 'cw/i18n.js';

@@ -8,7 +8,7 @@ import { button, confirmDialog } from 'cw/ui.js';
 import { flash, refresh } from 'cw/flash.js';
 import { toast } from 'cw/toast.js';
 
-// one per block: {count(), panel?, apply() -> {ok, message, done?}, discard(), order?, ready?(), quiet?, label?}
+// one per block: {count(), panel?, apply() -> {ok, message, done?}, discard(), order?, ready?(), ask?(), quiet?, label?}
 let trackers = [];
 let bar = null;
 let text = null;
@@ -67,8 +67,8 @@ function draw() {
 }
 
 /**
- * a block registers once it is built and calls update() after every change of its form;
- * opts: {count(), apply(), discard(), panel?, order? (lower first), ready?() (its check is done)}
+ * opts: {count(), apply(), discard(), panel?, order? (lower first), ready?() (its check is done),
+ * ask?() (asked before anything is sent; false sends nothing)}; call update() after each form change
  */
 export function trackUnsaved(opts) {
     ensureBar();
@@ -108,6 +108,11 @@ export async function applyChanges() {
     if (waiting) {
         waiting.panel?.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
+    }
+    for (const tr of changed) {
+        if (tr.ask && !(await tr.ask())) {
+            return;
+        }
     }
     applying = true;
     draw();

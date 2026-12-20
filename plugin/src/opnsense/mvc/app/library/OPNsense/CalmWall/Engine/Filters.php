@@ -324,8 +324,15 @@ final class Filters
         return (int)array_sum(array_column($policies, 'mb'));
     }
 
-    /** "Check a domain": the answer in plain words for one network */
-    public static function checkAnswer(string $domain, array $net, ?array $match): array
+    /** the verdict for one name from "unbound domain test": keyed by name since 26.7.11, flat before */
+    public static function matchFor(string $domain, mixed $raw): ?array
+    {
+        $m = is_array($raw) && is_array($raw[$domain] ?? null) ? $raw[$domain] : $raw;
+        return is_array($m) && in_array($m['action'] ?? null, ['Block', 'Pass'], true) ? $m : null;
+    }
+
+    /** "Check a domain": the answer in plain words for one network; null when the lookup gave no verdict */
+    public static function checkAnswer(string $domain, array $net, ?array $match): ?array
     {
         $name = (string)($net['name'] ?? '');
         foreach (self::domains((string)($net['dns_allow'] ?? '')) as $a) {
@@ -348,7 +355,10 @@ final class Filters
             return ['result' => 'open', 'can_allow' => false, 'line' => Text::t('Not blocked in %s', $name),
                 'why' => Text::t('The DNS filter is off in this network.')];
         }
-        if (($match['action'] ?? '') !== 'Block') {
+        if ($match === null) {
+            return null;
+        }
+        if ($match['action'] !== 'Block') {
             return ['result' => 'open', 'can_allow' => false, 'line' => Text::t('Not blocked in %s', $name),
                 'why' => Text::t('It is not on the lists of the "%s" level.', self::levelName((string)($net['dns_filter'] ?? self::DEFAULT)))];
         }

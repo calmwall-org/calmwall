@@ -39,6 +39,9 @@ final class Leave
         if ($last === null || (int)($last['time'] ?? 0) < $time) {
             return Text::t('Confirm the change first; CalmWall is removed after that.');
         }
+        if (($last['outcome'] ?? '') === 'rollback_failed') {
+            return Text::t('The change was not confirmed, and undoing it failed, so CalmWall stays. Look at Events and the Backups page first.');
+        }
         if (($last['outcome'] ?? '') !== 'confirmed') {
             return Text::t('The change was not confirmed and everything went back, so CalmWall stays.');
         }
@@ -130,7 +133,7 @@ final class Leave
             }
         }
         if ($idsOff) {
-            $lines[] = Text::t('Active Protection: CalmWall\'s settings, and it is switched off');
+            $lines[] = Text::t('Active Protection is switched off. Its settings in OPNsense (ports, home networks, mode) stay as CalmWall set them, switched off.');
         }
         $errors = [];
         foreach ($plan['errors'] as $uuid => $err) {
@@ -151,12 +154,27 @@ final class Leave
         return hash('sha256', implode("\n", $keys));
     }
 
-    /** "keep my network": what stays, in plain words (also printed by the console removal) */
-    public static function stays(array $traps, bool $lifting, bool $idsOn): array
+    /** the Active Protection that stays after "keep my network": '' (off), block or alert */
+    public static function idsMode(array $s): string
+    {
+        return empty($s['ids_enabled']) ? '' : Ids::effectiveMode($s);
+    }
+
+    /** the preview's "keep my network" lists: as it runs now, and with "warn only" ticked */
+    public static function previewStays(array $traps, array $s): array
+    {
+        return ['stays' => self::stays($traps, false, self::idsMode($s)),
+            'stays_alert' => self::stays($traps, false, empty($s['ids_enabled']) ? '' : 'alert')];
+    }
+
+    /** what stays after "keep my network", in plain words; the console removal prints it too */
+    public static function stays(array $traps, bool $lifting, string $ids): array
     {
         $out = [Text::t('Your networks, firewall rules, DHCP, DNS and protection stay as normal OPNsense settings and keep working.')];
-        if ($idsOn) {
-            $out[] = Text::t('CalmWall\'s watchdog for Active Protection goes away; OPNsense\'s own protection keeps running.');
+        if ($ids === 'block') {
+            $out[] = Text::t('Active Protection keeps running as OPNsense\'s Intrusion Detection and keeps blocking, with CalmWall\'s rules and settings. CalmWall\'s watchdog goes away: if blocking stops traffic, nothing switches it back by itself.');
+        } elseif ($ids !== '') {
+            $out[] = Text::t('Active Protection keeps running as OPNsense\'s Intrusion Detection and only warns, with CalmWall\'s rules and settings. CalmWall\'s watchdog goes away.');
         }
         if (!$lifting && $traps['stop']) {
             $out[] = Text::t('The Emergency stop stays on as an OPNsense firewall rule: no internet until you remove the rules "emergency stop" in OPNsense: Firewall › Rules.');

@@ -26,10 +26,7 @@ async function tryConfirm(id) {
     }
 }
 
-/**
- * resolves true only when the change is confirmed; when it was undone (or is no longer known),
- * the page says so and never resolves (the user reloads)
- */
+/** resolves true only when confirmed; otherwise the page says what happened and never resolves */
 export function waitForConfirm(c) {
     if (active) {
         return active;
@@ -83,7 +80,7 @@ async function run(c) {
     let keepShown = false;
     let now = false;
     let open = false;
-    let known = false; // the router itself said "put back"; without that the page cannot say what happened
+    let known = false; // the router's own outcome; without it the page cannot say what happened
     // closing the page before the confirm undoes the change: the browser asks first
     const stay = (e) => {
         e.preventDefault();
@@ -117,9 +114,9 @@ async function run(c) {
             // the window is still open and can still roll back: only another page can confirm it
             text.textContent = c.login ? t('Waiting for the new login…') : t('Waiting for the confirm…');
         }
-        if (answer === 'rolled_back' || answer === 'not_pending') {
-            known = answer === 'rolled_back';
-            break; // undone, or no longer known: never shown as done
+        if (answer === 'rolled_back' || answer === 'rollback_failed' || answer === 'not_pending') {
+            known = answer !== 'not_pending' && answer;
+            break; // undone, not undone, or no longer known: never shown as done
         }
         if (!keepShown && Date.now() - started > SHOW_KEEP_AFTER) {
             keepShown = true;
@@ -140,6 +137,14 @@ async function run(c) {
         text.textContent = t('The router did not answer, so this page cannot tell whether the change was kept or put back.');
         hint.textContent = t('Unless it was confirmed from another page, the change was undone when its time ran out. This happens when an antivirus or VPN restarted, the Wi-Fi changed or the computer slept. Reload to see the router as it is now.');
         actions.replaceChildren(button(t('Reload'), { kind: 'primary', onclick: () => window.location.reload() }));
+        return new Promise(() => {});
+    }
+    if (known === 'rollback_failed') {
+        what.textContent = c.summary ? t('Not undone: %s.', c.summary.replace(/\.$/, '')) : '';
+        text.textContent = t('Your change was not confirmed, and undoing it failed.');
+        hint.textContent = t('The change may still be in place. Restore the last backup on the Backups page. If that fails too, restart the router.');
+        // a reload: this page's wait never ends, so a later change must not find it still running
+        actions.replaceChildren(button(t('Open Backups'), { kind: 'primary', onclick: () => { location.hash = '#/backups'; location.reload(); } }));
         return new Promise(() => {});
     }
     what.textContent = c.summary ? t('Undone: %s.', c.summary.replace(/\.$/, '')) : '';

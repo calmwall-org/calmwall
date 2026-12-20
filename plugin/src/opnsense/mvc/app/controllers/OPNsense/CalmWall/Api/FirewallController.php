@@ -55,6 +55,7 @@ class FirewallController extends ApiControllerBase
             }
         }
         $map['manual_rules'] = $facts['manual_rules'] ?? [];
+        $map['manual_aliases'] = $facts['other']['aliases'] ?? [];
         $map['open_inbound'] = Health::openToInternet($facts['inbound'] ?? [], $facts);
         // rules CalmWall would write now (a new version's rules, a changed list): applied from the bar
         $map['rules_update'] = ($mdl->settingsArray()['setup_state'] ?? '') === 'done'

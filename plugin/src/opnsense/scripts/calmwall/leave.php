@@ -35,7 +35,7 @@ try {
     \OPNsense\CalmWall\Adapter\RuleUpdates::giveBack();
     // not a package file, so it is removed here; Suricata's config then stops naming it
     \OPNsense\CalmWall\Adapter\SuricataInclude::sync(false);
-    foreach (Leave::stays(Leave::traps($s, $mdl->networksArray()), false, !empty($s['ids_enabled'])) as $line) {
+    foreach (Leave::stays(Leave::traps($s, $mdl->networksArray()), false, Leave::idsMode($s)) as $line) {
         echo "CalmWall: $line\n";
     }
 } catch (\Throwable $e) {

@@ -3,13 +3,14 @@
  * desktop: a grid "from" x "to"; phone: one list per network
  */
 import { h, word } from 'cw/dom.js';
-import { t } from 'cw/i18n.js';
+import { t, tn } from 'cw/i18n.js';
 import { api } from 'cw/api.js';
 import { button, card, confirmDialog, icon, loading, notice, pageHeader, toggleRow } from 'cw/ui.js';
 import { beforeAction, saveApply, trackUnsaved } from 'cw/unsaved.js';
 import { planPanel } from 'cw/screens/network_form.js';
 import { flash, highlightNext, refresh } from 'cw/flash.js';
 import { openOpnsense } from 'cw/opnsense.js';
+import { madeOutsideParts } from 'cw/payload.js';
 
 const STATE_TEXT = {
     allowed: () => t('Allowed'),
@@ -340,10 +341,9 @@ export async function render(el) {
                 ? [h('p', null, t('These let connections in from the internet. CalmWall does not change them; open full OPNsense to remove one.')),
                     h('ul', { class: 'cw-check-items' }, map.open_inbound.map((r) => h('li', null, r)))]
                 : h('p', null, t('All incoming ports are closed. No port forwards.'))),
-        ...(map.manual_rules.length ? [h('details', { class: 'cw-check-more cw-muted cw-manual-note' },
-            h('summary', null, map.manual_rules.length === 1
-                ? t('1 firewall rule was added by hand in OPNsense. CalmWall does not change it, and this map may not show it.')
-                : t('%d firewall rules were added by hand in OPNsense. CalmWall does not change them, and this map may not show them.', map.manual_rules.length)),
-            h('ul', { class: 'cw-check-items' }, map.manual_rules.map((r) => h('li', null, r))))] : []),
+        ...(map.manual_rules.length || map.manual_aliases.length ? [h('details', { class: 'cw-check-more cw-muted cw-manual-note' },
+            h('summary', null, t('Made outside CalmWall: %s. CalmWall doesn\'t change or manage them.', madeOutsideParts(map.manual_rules.length, map.manual_aliases.length, tn))),
+            h('ul', { class: 'cw-check-items' }, [...map.manual_rules, ...map.manual_aliases].map((r) => h('li', null, r))),
+            h('p', null, t('Need this in CalmWall? Write to hello@calmwall.org')))] : []),
         ...(data.networks.length < 2 ? [notice('info', t('Create a second network to see exceptions between networks.'))] : []));
 }

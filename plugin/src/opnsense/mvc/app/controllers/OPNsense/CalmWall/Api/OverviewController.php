@@ -145,6 +145,8 @@ class OverviewController extends ApiControllerBase
             'networks' => $networks,
             'threats_today' => $st['threats_today'],
             'threats_week' => $st['threats_week'] ?? [],
+            // the watchdog's fallback warns too, so its alerts are seen, not blocked
+            'threats_mode' => !empty($settings['ids_enabled']) && \OPNsense\CalmWall\Engine\Ids::effectiveMode($settings) === 'alert' ? 'alert' : 'block',
         ];
     }
 

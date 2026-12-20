@@ -228,6 +228,23 @@ export function unappliedListChange(domain, pending, applied) {
     return null;
 }
 
+/** a save that starts blocking: the running mode is Off, Only warn me or the watchdog's fallback */
+export function startsBlocking(saved, form) {
+    const blocking = BOOL(saved?.enabled) && saved?.mode === 'block' && !BOOL(saved?.fallback);
+    return BOOL(form?.enabled) && form?.mode === 'block' && !blocking;
+}
+
+/** what the Simple card sends: from Off only Only warn me, as Block needs its dialog */
+export function simpleIds(saved) {
+    return { mode: BOOL(saved?.enabled) && saved?.mode === 'block' ? 'block' : 'alert', where: saved?.where || 'home' };
+}
+
+/** "2 rules, 1 alias": only the parts above 0 */
+export function madeOutsideParts(rules, aliases, tn) {
+    return [rules > 0 ? tn('%d rule', '%d rules', rules) : null, aliases > 0 ? tn('%d alias', '%d aliases', aliases) : null]
+        .filter(Boolean).join(', ');
+}
+
 /**
  * how many changes a page holds (the "N changes not applied yet" bar): one per changed
  * field; a list counts each added or removed entry

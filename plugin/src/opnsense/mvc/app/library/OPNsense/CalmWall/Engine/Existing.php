@@ -39,6 +39,8 @@ final class Existing
         $ranges = count(array_filter($facts['dnsmasq']['ranges'] ?? [], fn($r) => ($r['interface'] ?? '') !== 'lan'));
         $vpns = (int)($facts['other']['vpns'] ?? 0);
         $aliases = count($facts['other']['aliases'] ?? []);
+        // enabled only: OPNsense's own default already names the WAN as an interface
+        $ids = ($facts['ids']['general']['enabled'] ?? '0') === '1';
 
         $lines = array_values(array_filter([
             $networks > 0 ? Text::n('%d network besides the LAN', '%d networks besides the LAN', $networks) : null,
@@ -50,6 +52,7 @@ final class Existing
             $dhcp === 'kea' ? Text::t('Addresses are handed out by Kea') : null,
             $vpns > 0 ? Text::n('%d VPN', '%d VPNs', $vpns) : null,
             $aliases > 0 ? Text::n('%d alias', '%d aliases', $aliases) : null,
+            $ids ? Text::t('Intrusion Detection is set up in OPNsense') : null,
         ]));
         return ['found' => $lines, 'dhcp' => $dhcp];
     }

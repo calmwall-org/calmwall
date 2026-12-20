@@ -82,6 +82,28 @@ final class Pending
             intdiv(self::length($pending['login'] ?? null), 60));
     }
 
+    /** how a rollback ends after its restore: the window's outcome and its event */
+    public static function afterRestore(array $pending, string $why, array $restore): array
+    {
+        if (($restore['status'] ?? '') === 'ok') {
+            return ['outcome' => 'rolled_back', 'event' => 'config.rolled_back', 'level' => 'warning',
+                'text' => self::rollbackText($pending, $why)];
+        }
+        return ['outcome' => 'rollback_failed', 'event' => 'config.rollback_failed', 'level' => 'error',
+            'text' => self::rollbackFailedText($pending, $why)];
+    }
+
+    /** the change may still be in place */
+    private static function rollbackFailedText(array $pending, string $why): string
+    {
+        $summary = rtrim((string)$pending['summary'], '.');
+        if ($why === 'boot') {
+            return Text::t('Not undone after a restart: %s. It was not confirmed before the router restarted, but putting back the backup failed. Restore the last backup on the Backups page. If that fails too, restart the router.', $summary);
+        }
+        return Text::t('Not undone: %s. It was not confirmed within %d minutes, but putting back the backup failed. Restore the last backup on the Backups page. If that fails too, restart the router.', $summary,
+            intdiv(self::length($pending['login'] ?? null), 60));
+    }
+
     /** the window could not be written, so the change was undone at once instead of waiting */
     public static function notWritten(string $summary, bool $undone): string
     {

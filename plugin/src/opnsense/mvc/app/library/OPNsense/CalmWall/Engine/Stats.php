@@ -250,6 +250,23 @@ final class Stats
     /** CPU above this for the last hour: "CPU stays high — try a lower level" */
     public const CPU_HIGH = 85.0;
 
+    /** Suricata EVE alerts of one day (Y-m-d): [blocked, only seen] */
+    public static function alertCounts(iterable $lines, string $date): array
+    {
+        [$blocked, $seen] = [0, 0];
+        $prefix = '"timestamp":"' . $date;
+        foreach ($lines as $line) {
+            if (str_contains($line, '"event_type":"alert"') && str_contains($line, $prefix)) {
+                if (str_contains($line, '"action":"blocked"')) {
+                    $blocked++;
+                } elseif (str_contains($line, '"action":"allowed"')) {
+                    $seen++;
+                }
+            }
+        }
+        return [$blocked, $seen];
+    }
+
     /** true when every known 5-minute value of the last hour is above CPU_HIGH */
     public static function cpuStaysHigh(array $points, int $now): bool
     {

@@ -17,7 +17,7 @@ final class Setup
     public const OFFER = ['guests', 'iot', 'kids'];
     /** Simple names -> DNS filter levels (ads off = protection only) */
     public const ADS = ['off' => 'malware', 'light' => 'light', 'recommended' => 'balanced', 'strict' => 'strict'];
-    /** Simple names -> Active Protection levels, always Block */
+    /** simple names to Active Protection levels, always Only warn me: Block starts only from its own page */
     public const IDS = ['off' => 0, 'basic' => 1, 'recommended' => 3, 'maximum' => 5];
     public const GATEWAY_MONITOR = '1.1.1.1';
     /** second octets never suggested for 10.X: common in homes, VPNs and providers */
@@ -26,7 +26,7 @@ final class Setup
     /** the Simple Active Protection step suggested for this router (Hardware::recommend) */
     public static function idsSuggestion(array $recommend): string
     {
-        return ($recommend['mode'] ?? '') === 'block' && (int)($recommend['level'] ?? 0) >= 3 ? 'recommended' : 'basic';
+        return (int)($recommend['level'] ?? 0) >= 3 ? 'recommended' : 'basic';
     }
 
     /** 10.X.0.0/16 overlaps one of $used ([[addr, bits]]: the WAN, the LAN, other networks)? */
@@ -161,7 +161,7 @@ final class Setup
             'lan_ipv6_off' => true,
         ];
         if (($ids = self::IDS[$ids] ?? 3) > 0) {
-            $settings += ['ids_level' => $ids, 'ids_mode' => 'block', 'ids_where' => 'home'];
+            $settings += ['ids_level' => $ids, 'ids_mode' => 'alert', 'ids_where' => 'home'];
         }
         $trunk = (string)($answers['trunk'] ?? '');
         if ($trunk !== '') {
@@ -254,8 +254,8 @@ final class Setup
                 : Text::t('Block ads and trackers: %s, in all networks', self::adsName($s['dns_filter']));
         }
         if (!empty($s['ids_enabled'])) {
-            if (empty($current['ids_enabled']) || (int)($current['ids_level'] ?? 0) !== $s['ids_level'] || ($current['ids_mode'] ?? '') !== 'block') {
-                $steps[] = Text::t('Turn on Active Protection: %s', Ids::levelName((int)$s['ids_level']));
+            if (empty($current['ids_enabled']) || (int)($current['ids_level'] ?? 0) !== $s['ids_level'] || ($current['ids_mode'] ?? '') !== 'alert') {
+                $steps[] = Text::t('Active Protection: Level %d (%s), Only warn me', $s['ids_level'], Ids::levelName((int)$s['ids_level']));
             }
         } elseif (!empty($current['ids_enabled'])) {
             $steps[] = Text::t('Turn off Active Protection');

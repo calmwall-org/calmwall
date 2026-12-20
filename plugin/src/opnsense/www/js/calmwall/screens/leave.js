@@ -52,10 +52,14 @@ export async function render(el) {
     let lift = false;
     let warnOnly = false;
     const blocked = p.blockers.length > 0;
+    const staysNow = () => (warnOnly ? p.stays_alert : p.stays);
+    const staysList = h('ul', null);
+    const drawStays = () => staysList.replaceChildren(...staysNow().map((s) => h('li', null, s)));
+    drawStays();
 
     const keepBtn = button(t('Remove CalmWall, keep my network'), { kind: 'primary', disabled: blocked, onclick: async () => {
         const ok = await confirmDialog(t('Remove CalmWall?'), h('div', null, h('p', null, t('A backup is made first. Then OPNsense removes the CalmWall app.')),
-            h('ul', null, p.stays.map((s) => h('li', null, s)))), t('Remove CalmWall'), 'danger');
+            h('ul', null, staysNow().map((s) => h('li', null, s)))), t('Remove CalmWall'), 'danger');
         if (!ok) {
             return;
         }
@@ -71,9 +75,9 @@ export async function render(el) {
     } });
     const keep = card({ class: 'cw-form-section cw-leave-keep' }, h('h2', null, t('Remove CalmWall, keep my network')),
         h('p', null, t('Recommended. Only the CalmWall app goes.')),
-        h('ul', null, p.stays.map((s) => h('li', null, s))),
+        staysList,
         liftChoice(p.traps, (v) => { lift = v; }),
-        p.advanced && p.ids_blocking ? h('label', { class: 'cw-check' }, h('input', { type: 'checkbox', onchange: (e) => { warnOnly = e.target.checked; } }), ' ',
+        p.advanced && p.ids_blocking ? h('label', { class: 'cw-check' }, h('input', { type: 'checkbox', onchange: (e) => { warnOnly = e.target.checked; drawStays(); } }), ' ',
             t('Switch Active Protection to warn only (it then never blocks traffic by mistake without CalmWall\'s watchdog)')) : null,
         h('div', { class: 'cw-form-actions' }, keepBtn));
 

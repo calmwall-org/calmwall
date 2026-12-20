@@ -627,6 +627,10 @@ class Executor
                 $this->configd('template reload OPNsense/Unbound/*');
                 Dnsbl::markApply();
                 $this->configd('unbound dnsbl', false);
+                if ((string)(new Unbound())->general->enabled === '1') {
+                    // the filter checks its file only once a minute, and cached answers would outlive the change
+                    $this->configd('calmwall dnsbl_load');
+                }
                 break;
             case 'dns.setting':
                 $this->mutate(function () use ($a) {

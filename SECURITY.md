@@ -43,4 +43,4 @@ CalmWall runs on your router with root privileges, so these rules are enforced a
 7. Signed, user-triggered updates: updates are signed and verified on the router before installation, and downgrades are refused. By default, nothing installs until you click the button.
 8. Zero tracking: no telemetry, no accounts, no phone-home.
 
-How it's verified: static taint analysis on every change; a scan that no secret appears in test logs or in the public code; automated tests of who can reach whom across all networks before every release; every change reviewed by a second, separate AI model; each release tested on real hardware. Found a security issue? See [Report a problem](#report-a-problem) above.
+How it's verified: static taint analysis on every change; a scan that no secret appears in test logs or in the public code; automated tests of who can reach whom across all networks before every release; each release tested on real hardware. Found a security issue? See [Report a problem](#report-a-problem) above.

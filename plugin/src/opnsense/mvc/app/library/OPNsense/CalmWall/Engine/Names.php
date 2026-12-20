@@ -129,6 +129,15 @@ final class Names
         return $descr !== null && strpos($descr, self::MARKER) === 0;
     }
 
+    /** aliases OPNsense makes itself */
+    private const OPNSENSE_ALIASES = ['bogons', 'bogonsv6', 'virusprot', 'sshlockout'];
+
+    /** an alias someone made in OPNsense: not CalmWall's, not one of OPNsense's own */
+    public static function handMadeAlias(string $name, string $descr): bool
+    {
+        return !self::isManaged($descr) && !str_starts_with($name, '__') && !in_array($name, self::OPNSENSE_ALIASES, true);
+    }
+
     /** names OPNsense uses for interface identifiers and well-known devices */
     public static function isReservedSlug(string $slug): bool
     {

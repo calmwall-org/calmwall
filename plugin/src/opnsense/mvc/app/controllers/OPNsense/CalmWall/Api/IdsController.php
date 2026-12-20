@@ -46,7 +46,7 @@ class IdsController extends ApiControllerBase
             // "Checked networks": configuration + liveness per network
             'coverage' => Ids::coverage($s, $mdl->networksArray(), $facts, $status['state']),
             'running' => (bool)($recent['watch']['running'] ?? false),
-            'levels' => $levels, 'recommend' => Hardware::recommend($cpu, $cores, $ram),
+            'levels' => $levels, 'recommend' => Hardware::recommend($cpu, $cores, $ram), 'ram' => Filters::size($ram),
             'recent' => $recent['alerts'] ?? [],
             // "no threats seen" only when the alerts were read
             'recent_read' => is_array($recent) && is_array($recent['alerts'] ?? null),

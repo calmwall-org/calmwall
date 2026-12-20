@@ -1,7 +1,5 @@
 /*
- * Health ("Check everything"): every check with ✓ / ⚠ / ✕ / i and one plain
- * line of what to do; the Overview traffic light links here; actions: Apply, Repair (with a
- * preview of what changes), Unblock (scan protection), open a network, open OPNsense
+ * Health: every check with one plain line of what to do; Repair shows what it changes before it runs
  */
 import { h, word } from 'cw/dom.js';
 import { t, tn } from 'cw/i18n.js';

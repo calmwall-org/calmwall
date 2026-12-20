@@ -126,15 +126,30 @@ function internetCard(info, stats, checked, stale = false) {
     ], fix || measure);
 }
 
+/** today's threats: blocked, or with Only warn me seen, the threat lists' blocks named apart */
+function threatLines(threats, warnOnly) {
+    if (!threats) {
+        return [];
+    }
+    if (!warnOnly) {
+        return [threats.total === 0 ? t('No threats blocked today') : tn('%s threat blocked today', '%s threats blocked today', threats.total, num(threats.total))];
+    }
+    const seen = threats.seen || 0;
+    return [seen === 0 && threats.total === 0 ? t('No threats seen today') : null,
+        seen > 0 ? tn('%s threat seen today (warning only)', '%s threats seen today (warning only)', seen, num(seen)) : null,
+        threats.lists > 0 ? tn('%s blocked by the threat lists', '%s blocked by the threat lists', threats.lists, num(threats.lists)) : null];
+}
+
 function protectionCard(info, stats) {
-    const threats = stats?.threats_today;
+    const warnOnly = stats?.threats_mode === 'alert';
+    // with Only warn me little is blocked, so the bars count everything seen
+    const week = (stats?.threats_week || []).map(([d, total, seen]) => [d, warnOnly && total !== null ? total + (seen || 0) : total]);
+    const label = warnOnly ? t('Threats seen per day, last 7 days') : t('Threats blocked per day, last 7 days');
     return statCard('protection', t('Protection'), info.title, tone(info), [
         info.ids_status ? statusLine(info.ids_status) : null,
         info.detail,
-        threats ? (threats.total === 0 ? t('No threats blocked today') : tn('%s threat blocked today', '%s threats blocked today', threats.total, num(threats.total))) : null,
-        // 7 small bars: threats blocked per day
-        stats?.threats_week?.length ? h('div', { class: 'cw-week' }, miniBars(stats.threats_week, t('Threats blocked per day, last 7 days')),
-            h('div', { class: 'cw-muted cw-tiny' }, t('Threats blocked per day, last 7 days'))) : null,
+        ...threatLines(stats?.threats_today, warnOnly),
+        week.length ? h('div', { class: 'cw-week' }, miniBars(week, label), h('div', { class: 'cw-muted cw-tiny' }, label)) : null,
     ], h('a', { href: '#/protection', class: 'cw-link cw-small' }, t('Protection →')));
 }
 

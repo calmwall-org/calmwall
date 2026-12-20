@@ -94,7 +94,7 @@ The window **Checking the change** does not open for it.
 "All incoming ports are closed. No port forwards." is the normal state.  
 Otherwise the page lists the rules and port forwards that let connections in from the internet. CalmWall does not change them; remove one in full OPNsense.
 
-A line at the bottom counts firewall rules that were added by hand in OPNsense. CalmWall does not change them, and the map may not show them.
+At the bottom, the line **Made outside CalmWall** counts the firewall rules and aliases that were added in OPNsense itself. CalmWall doesn't change or manage them, and the map may not show them. Open the line to see their names.
 
 ## The firewall rules need an update
 

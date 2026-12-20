@@ -60,7 +60,7 @@ class Stats
             $state['dns'] = Calc::dayCounter($state['dns'] ?? [], $dns, $day);
         }
         $threats = self::threatsToday($day);
-        $week = self::threatsWeek($state, $day, $threats['total']);
+        $week = self::threatsWeek($state, $day, $threats);
         self::save($state);
 
         return [
@@ -176,31 +176,34 @@ class Stats
         return preg_match('/^total\.num\.queries=(\d+)/m', $out, $m) ? (int)$m[1] : null;
     }
 
-    /** firewall log lines of CalmWall's threat-list rules plus Suricata's "blocked" EVE alerts */
+    /** firewall log lines of CalmWall's threat-list rules plus Suricata's EVE alerts, blocked and only seen */
     private static function threatsToday(int $day): array
     {
         return self::threatsOn($day, '/var/log/filter/filter_' . date('Ymd', $day) . '.log');
     }
 
-    /** [[midnight, threats blocked], ...] for the last 7 days, today last */
-    private static function threatsWeek(array &$state, int $today, int $todayTotal): array
+    /** [[midnight, threats blocked, alerts only seen], ...] for the last 7 days, today last */
+    private static function threatsWeek(array &$state, int $today, array $todays): array
     {
-        $done = $state['threat_days'] ?? [];
+        // a key of its own: an older version reads 'threat_days' as plain counts
+        $done = $state['threat_seen_days'] ?? [];
+        unset($state['threat_days']);
         $out = [];
         for ($i = 6; $i >= 0; $i--) {
             $d = Calc::dayStart($today - $i * 86400 + 43200);
             if ($i === 0) {
-                $out[] = [$d, $todayTotal];
+                $out[] = [$d, $todays['total'], $todays['seen']];
                 continue;
             }
             $key = (string)$d;
             if (!isset($done[$key])) {
                 $file = '/var/log/filter/filter_' . date('Ymd', $d) . '.log';
-                $done[$key] = is_file($file) || is_file(IdsAlerts::EVE) ? self::threatsOn($d, $file)['total'] : null;
+                $t = is_file($file) || is_file(IdsAlerts::EVE) ? self::threatsOn($d, $file) : null;
+                $done[$key] = $t !== null ? [$t['total'], $t['seen']] : null;
             }
-            $out[] = [$d, $done[$key]];
+            $out[] = [$d, $done[$key][0] ?? null, $done[$key][1] ?? null];
         }
-        $state['threat_days'] = array_filter($done, fn($k) => (int)$k >= $today - 8 * 86400, ARRAY_FILTER_USE_KEY);
+        $state['threat_seen_days'] = array_filter($done, fn($k) => (int)$k >= $today - 8 * 86400, ARRAY_FILTER_USE_KEY);
         return $out;
     }
 
@@ -221,18 +224,17 @@ class Stats
             }
             $fh && fclose($fh);
         }
-        $ips = 0;
-        if (is_file(IdsAlerts::EVE)) {
-            $prefix = '"timestamp":"' . date('Y-m-d', $day);
-            $fh = @fopen(IdsAlerts::EVE, 'r');
-            while ($fh && ($line = fgets($fh)) !== false) {
-                if (str_contains($line, '"event_type":"alert"') && str_contains($line, '"action":"blocked"') && str_contains($line, $prefix)) {
-                    $ips++;
+        [$ips, $seen] = [0, 0];
+        if (is_file(IdsAlerts::EVE) && ($fh = @fopen(IdsAlerts::EVE, 'r'))) {
+            $lines = (function () use ($fh) {
+                while (($line = fgets($fh)) !== false) {
+                    yield $line;
                 }
-            }
-            $fh && fclose($fh);
+            })();
+            [$ips, $seen] = \OPNsense\CalmWall\Engine\Stats::alertCounts($lines, date('Y-m-d', $day));
+            fclose($fh);
         }
-        return ['lists' => $lists, 'ips' => $ips, 'total' => $lists + $ips];
+        return ['lists' => $lists, 'ips' => $ips, 'seen' => $seen, 'total' => $lists + $ips];
     }
 
     /** the counts of the "Who is online" list, so the numbers and the list always agree */

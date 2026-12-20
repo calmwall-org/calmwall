@@ -14,9 +14,8 @@ namespace OPNsense\CalmWall\Engine;
 final class States
 {
     /**
-     * 'labels': uuids of pass rules whose connections end (a connection keeps the rule that let it in);
-     * 'lan': destinations whose LAN connections end one by one, as the LAN has no own rule;
-     * 'pairs': [interface, destination] whose connections end one by one (alias entries have no own label)
+     * connections end by 'labels' (the pass rule a connection keeps); 'lan' and 'pairs' end one by
+     * one, as the LAN and alias entries have no rule label of their own
      */
     public static function closed(array $actions, array $old, array $managed, array $oldAliases = []): array
     {
